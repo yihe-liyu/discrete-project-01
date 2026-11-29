@@ -26,6 +26,8 @@ var world_environment: WorldEnvironment
 var decor_manager: DecorManager
 ## 环境唯一来源（背景场景里声明）：_ready 自动应用，reset() 再应用一次。
 @export var env_preset: BackgroundEnvPreset
+## 背景自建相机的 far。天穹/远景长度可能远超默认 4000，太小会裁出清屏黑。
+@export var camera_far: float = 100000.0
 ## 是否使用本背景声明的相机初始姿态；不勾 = 沿用 BackgroundCameraHome 默认。
 ## 勾了之后构图归本背景所有，改默认姿态不再影响这一面。
 @export var override_camera_home := false
@@ -152,6 +154,7 @@ func _own_camera() -> void:
 	cam.position = BackgroundCameraHome.POSITION
 	cam.rotation_degrees = BackgroundCameraHome.ROTATION_DEGREES
 	cam.fov = BackgroundCameraHome.FOV
+	cam.far = camera_far
 	add_child(cam)
 	camera = cam
 
