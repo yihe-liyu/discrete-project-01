@@ -129,6 +129,7 @@ _spec.with_behavior(BulletBehaviors.accel(Vector2(0, 200)))
 | `seed_burst(template, duration, speed, count, child_speed, spread)` | 6 | 到时向四周炸开一圈 |
 | `spin_accel(spin, accel)` | 2 | 贴图自转 + 沿朝向加速 |
 | `turn_after(angle, delay=0)` | 2 | 飞行 delay 秒后把速度方向转 angle 弧度一次 |
+| `turn_over(angle, duration, delay=0)` | 3 | 在 duration 秒内连续转过 angle 弧度，delay 后开始 |
 | `anchor_drift(angle, speed, initial=0, render_heading=true)` | 4 | 锚定宿主节点做线性漂移（激光段） |
 
 卡片专属 behavior（`stage01.enemy04.top_emit` / `stage02.enemy02.spin_then_slow` /

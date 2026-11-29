@@ -54,6 +54,12 @@ static func turn_after(angle: float, delay: float = 0.0) -> BehaviorSpec:
 	return BehaviorSpec.new(&"turn_after", PackedFloat32Array([angle, delay]))
 
 
+## 在 duration 秒内连续转过 angle 弧度；delay 秒后才开始。
+## 与 turn_after（瞬间转一次）区分，适合弧线/扫射。
+static func turn_over(angle: float, duration: float, delay: float = 0.0) -> BehaviorSpec:
+	return BehaviorSpec.new(&"turn_over", PackedFloat32Array([angle, duration, delay]))
+
+
 static func spin_accel(spin: float, accel_px: float) -> BehaviorSpec:
 	return BehaviorSpec.new(&"spin_accel", PackedFloat32Array([spin, accel_px]))
 
