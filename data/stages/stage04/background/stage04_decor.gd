@@ -6,7 +6,7 @@ extends CoroutineScript
 @export_range(0.0, 2.0, 0.01) var ambient_light_energy: float = 0.65
 @export_range(0.2, 2.0, 0.01) var wall_brightness: float = 1.15
 @export_range(0.2, 2.0, 0.01) var ground_brightness: float = 1.10
-@export_range(0.2, 2.0, 0.01) var rock_brightness: float = 1.0
+@export_range(0.2, 2.0, 0.01) var rock_brightness: float = 1.45
 
 @export_group("大气透视")
 ## 基础雾色；会按 atmosphere_sky_blend 混入天空 horizon/tint。
@@ -25,7 +25,7 @@ extends CoroutineScript
 ## 山谷 / 地面 / 彩石统一前进速度。改这里三处一起变。
 @export var forward_speed: float = 70.0
 ## 预计一局时长（秒）；连续山壁长度 = speed × duration + margin。
-@export var run_duration_seconds: float = 90.0
+@export var run_duration_seconds: float = 100.0
 @export var continuous_length_margin: float = 1600.0
 
 @export_group("黄昏上升/下降")
@@ -201,7 +201,10 @@ func _build_camera_timeline() -> void:
 
 	_camera_timeline.at(85).do(func():
 		ctx.background.rotate_camera_by(
-			Vector3(deg_to_rad(-40), 0, 0), 15,
+			Vector3(deg_to_rad(-50), 0, 0), 15,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
+		ctx.background.move_camera_by(
+			Vector3(0, -50, 0), 15,
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 	)
 
