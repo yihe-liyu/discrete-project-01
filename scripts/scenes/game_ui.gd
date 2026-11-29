@@ -21,6 +21,8 @@ var _graze_num: Node2D
 var _memory_num: Node2D
 var _memory_rect: ColorRect
 var _shader_time: float = 0.0
+## 当前难度标签已经显示的难度；用于同一 HUD 实例跨难度时检测变化。
+var _shown_difficulty: int = -1
 
 const FRAME_DEFAULT := preload("res://assets/Textures/front/false_front.png")
 const FRAME_LATE := preload("res://assets/Textures/front/false_front_2.png")
@@ -500,6 +502,7 @@ func _update_difficulty_texture() -> void:
 	var idx := clampi(SaveData.selected_difficulty, 0, difficulty_textures.size() - 1)
 	if idx < difficulty_textures.size() and difficulty_textures[idx]:
 		diff.texture = difficulty_textures[idx]
+	_shown_difficulty = SaveData.selected_difficulty
 
 
 func _add_separator(pos: Vector2, length: float, col: Color) -> void:
@@ -532,6 +535,9 @@ func _make_number_sprite(p_name: String, pos: Vector2, tex: Texture2D = null, dc
 
 
 func _process(_delta: float) -> void:
+	# 局框/HUD 可能跨难度复用；难度变了就重刷标签贴图。
+	if SaveData.selected_difficulty != _shown_difficulty:
+		_update_difficulty_texture()
 	if resources == null:
 		return
 	_hi_score_num.value = SaveData.get_high_score(0)
