@@ -29,28 +29,6 @@ RNG="*res://scripts/autoload/rng.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
 SimClock="*res://scripts/autoload/sim_clock.gd"
 
-[shader_globals]
-
-stage04_atmosphere_color={
-"type": "vec3",
-"value": Vector3(0.68, 0.55, 0.56)
-}
-
-stage04_atmosphere_start={
-"type": "float",
-"value": 600.0
-}
-
-stage04_atmosphere_end={
-"type": "float",
-"value": 4500.0
-}
-
-stage04_atmosphere_strength={
-"type": "float",
-"value": 0.9
-}
-
 [debug]
 
 gdscript/warnings/unassigned_variable=2
@@ -203,3 +181,22 @@ memory_release={
 [physics]
 
 3d/physics_engine="Jolt Physics"
+
+[shader_globals]
+
+stage04_atmosphere_color={
+"type": "vec3",
+"value": Vector3(0.68, 0.55, 0.56)
+}
+stage04_atmosphere_start={
+"type": "float",
+"value": 600.0
+}
+stage04_atmosphere_end={
+"type": "float",
+"value": 4500.0
+}
+stage04_atmosphere_strength={
+"type": "float",
+"value": 0.9
+}

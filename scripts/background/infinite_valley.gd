@@ -39,6 +39,8 @@ const RIGHT_H := [0.0, 0.1, 0.3, 0.55, 0.8, 1.0]
 
 var _chunks: Array[Node3D] = []
 var _wall_root: Node3D
+var _width_noise_left: FastNoiseLite
+var _width_noise_right: FastNoiseLite
 var _noise: FastNoiseLite
 var _material: ShaderMaterial
 var _z_step: float
@@ -49,6 +51,14 @@ func _ready() -> void:
 	_noise.seed = noise_seed
 	_noise.frequency = noise_frequency
 	_noise.fractal_octaves = 3
+	_width_noise_left = FastNoiseLite.new()
+	_width_noise_left.seed = noise_seed + 137
+	_width_noise_left.frequency = noise_frequency
+	_width_noise_left.fractal_octaves = 3
+	_width_noise_right = FastNoiseLite.new()
+	_width_noise_right.seed = noise_seed + 911
+	_width_noise_right.frequency = noise_frequency
+	_width_noise_right.fractal_octaves = 3
 	_z_step = chunk_length / z_segments
 
 	_material = ShaderMaterial.new()
@@ -376,10 +386,11 @@ func _center_at(z: float) -> float:
 
 ## 山脚宽度：多尺度噪声 + 左右独立种子，保留条状谷道但边缘不再重复。
 func _half_width_at(z: float, side: float) -> float:
-	var seed_off := side * 19.0
-	var broad := _noise.get_noise_2d(-31.0 + seed_off, z * 0.16)
-	var mid := _noise.get_noise_2d(-77.0 + seed_off, z * 0.48)
-	var fine := _noise.get_noise_2d(-151.0 + seed_off, z * 1.37)
+	# 左右各自独立噪声场，避免同一噪声只平移 X 造成两侧相关。
+	var wn := _width_noise_right if side > 0.0 else _width_noise_left
+	var broad := wn.get_noise_2d(-31.0, z * 0.16)
+	var mid := wn.get_noise_2d(-77.0, z * 0.48)
+	var fine := wn.get_noise_2d(-151.0, z * 1.37)
 	var n := broad * 0.55 + mid * 0.32 + fine * 0.13
 	return valley_half_width * (1.0 + width_variation * 1.45 * n)
 
