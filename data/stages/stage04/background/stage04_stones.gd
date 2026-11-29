@@ -1,10 +1,10 @@
 extends Node3D
 ## Stage04 谷底/山壁彩色石块散布：一个 MultiMesh，实例颜色区分。
 
-@export var count: int = 400
+@export var count: int = 600
 @export var valley_half_width: float = 110.0
 @export var z_near: float = 40.0
-@export var z_far: float = 5200.0
+@export var z_far: float = 7000.0
 ## 与 InfiniteValley.forward_speed 对齐
 @export var scroll_speed: float = 80.0
 ## 石头越过镜头多远后回收到远处

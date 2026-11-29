@@ -32,7 +32,7 @@ extends Node3D
 ## 连续山壁近端起始 z（放在镜头后方，保证画面里始终有墙）。
 @export var continuous_start_z: float = 2000.0
 ## 山壁结束后，平原上彩石的散布半宽。
-@export var plain_half_width: float = 700.0
+@export var plain_half_width: float = 1600.0
 
 const SIDE_T := [0.0, 0.18, 0.38, 0.62, 0.82, 1.0]
 const LEFT_H := [0.0, 0.14, 0.34, 0.6, 0.84, 1.0]
