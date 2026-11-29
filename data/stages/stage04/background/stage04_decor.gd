@@ -12,9 +12,9 @@ extends CoroutineScript
 ## 基础雾色；会按 atmosphere_sky_blend 混入天空 horizon/tint。
 @export var atmosphere_color: Color = Color(0.68, 0.55, 0.56)
 @export_range(0.0, 1.0, 0.01) var atmosphere_sky_blend: float = 0.35
-@export_range(0.0, 8000.0, 10.0) var atmosphere_start: float = 600.0
-@export_range(1000.0, 8000.0, 10.0) var atmosphere_end: float = 4500.0
-@export_range(0.0, 1.0, 0.01) var atmosphere_strength: float = 0.9
+@export_range(0.0, 8000.0, 10.0) var atmosphere_start: float = 0.0
+@export_range(1000.0, 8000.0, 10.0) var atmosphere_end: float = 3000.0
+@export_range(0.0, 1.0, 0.01) var atmosphere_strength: float = 1.0
 ## 分界线下降后，大气色从玫瑰色褪到的冷色。
 @export var atmosphere_descent_color: Color = Color(0.46, 0.52, 0.66)
 ## 分界线下降后，天空底部暖色褪到的冷色；避免线下面仍然红黄。
@@ -23,7 +23,7 @@ extends CoroutineScript
 
 @export_group("前进速度")
 ## 山谷 / 地面 / 彩石统一前进速度。改这里三处一起变。
-@export var forward_speed: float = 100.0
+@export var forward_speed: float = 50.0
 ## 预计一局时长（秒）；连续山壁长度 = speed × duration + margin。
 @export var run_duration_seconds: float = 480.0
 @export var continuous_length_margin: float = 1600.0
@@ -31,7 +31,7 @@ extends CoroutineScript
 @export_group("黄昏上升/下降")
 ## 道中开始时天空颜色分界线在高位，随后下降到下方终值。
 @export var dusk_descent_enabled: bool = true
-@export_range(1.0, 600.0, 1.0) var dusk_descent_duration: float = 90.0
+@export_range(1.0, 600.0, 1.0) var dusk_descent_duration: float = 120.0
 ## 高位起点：屏幕纵向 0=地平线，1=顶部。
 @export_range(0.0, 1.0, 0.01) var dusk_high_gradient_start: float = 0.28
 @export_range(0.0, 1.0, 0.01) var dusk_high_gradient_end: float = 0.66
