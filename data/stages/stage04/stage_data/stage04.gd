@@ -1,18 +1,29 @@
 extends CoroutineScript
 
 var _stage_director: StageDirector
+
+var 发弹次数1: int = diff_pick([47, 94, 188, 376])
+var 发弹间隔1: float = diff_pick([1.6, 0.8, 0.4, 0.2])
+var 发弹次数2: int = diff_pick([15, 30, 60, 120])
+var 发弹间隔2: float = diff_pick([0.4, 0.2, 0.1, 0.05])
+
+
+
 ## 彩虹狙：七发同点低透明重叠，之后按发射角逐轮展开成七彩。
 const RAINBOW_COUNT := 7
 ## 中间固定空隙的半角。
-const CENTER_GAP_DEGREES := 6.0
+const CENTER_GAP_DEGREES := 9.0
 ## 单侧扇角目标值；改动它会自动追到新目标。
 var MAX_FAN_DEGREES: float = 75.0
 ## 扇角追赶目标的速度（度/秒）。
 const FAN_DEGREES_PER_SECOND := 9.0
 var _fan_degrees_current: float = 0.0
+var _rainbow_alpha_time: float = 0.0
 ## 发射时透明度：开局叠白，随后逐轮恢复。
 const RAINBOW_ALPHA_START := 0.18
 const RAINBOW_ALPHA_END := 1.0
+## 透明度从低到满恢复所需的秒数（按时间，不按发射轮数）。
+const RAINBOW_ALPHA_SECONDS := 8.0
 ## 当前是第几轮彩虹狙；用来逐轮增大发射角间隔。
 var _rainbow_volley: int = 0
 var _rainbow_specs: Array[SpawnSpec] = []
@@ -44,10 +55,11 @@ func _tick(p_ctx: StageContext) -> Variant:
 		if t >= 1.0:
 			_origin_duration = 0.0
 
-	# 第一次发射之前扇角保持 0，先让七颗完全叠在一起。
+	# 第一次发射之前不推进扇角/透明度，先让七颗完全叠在一起。
 	if _rainbow_volley > 0:
 		_fan_degrees_current = move_toward(
 			_fan_degrees_current, MAX_FAN_DEGREES, FAN_DEGREES_PER_SECOND * dt)
+		_rainbow_alpha_time += dt
 	return super._tick(p_ctx)
 
 
@@ -77,10 +89,31 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		set_origin(Vector2(GameConfig.FIELD_CENTER_X + 140, GameConfig.FIELD_TOP + 200.0),
 			4)
 	)
+	timeline.at(24.0).every(发弹间隔2).times(发弹次数2).do(func():
+		var spec := SpawnSpec.new().enemy().blend(true).tex("米弹")\
+							 .speed(RNG.randi_range(200, 250)).color(Color.WHITE).grace(2)
+		spec.with_behavior(
+			BulletBehaviors.turn_over(
+				deg_to_rad(-80.0),
+				RNG.randf_range(2, 5),
+				RNG.randf_range(1.5, 3.5)))
+		ctx.bullets.shoot(spec, Vector2(RNG.randi_range(0, 128), 0), Vector2(0.5, 1).rotated(RNG.randf_range(-0.5, 0.5)))
+	)
 
 	timeline.at(30.0).do(func():
-		set_origin(Vector2(GameConfig.FIELD_CENTER_X - 125, GameConfig.FIELD_TOP + 450.0),
+		MAX_FAN_DEGREES = 160
+		set_origin(Vector2(GameConfig.FIELD_CENTER_X - 115, GameConfig.FIELD_TOP + 450.0),
 			4)
+	)
+	timeline.at(30.0).every(发弹间隔2).times(发弹次数2).do(func():
+		var spec := SpawnSpec.new().enemy().blend(true).tex("米弹")\
+							 .speed(RNG.randi_range(200, 250)).color(Color.WHITE).grace(2)
+		spec.with_behavior(
+			BulletBehaviors.turn_over(
+				deg_to_rad(80.0),
+				RNG.randf_range(2, 5),
+				RNG.randf_range(1.5, 3.5)))
+		ctx.bullets.shoot(spec, Vector2(RNG.randi_range(714, 832), 0), Vector2(-0.5, 1).rotated(RNG.randf_range(-0.5, 0.5)))
 	)
 
 	timeline.at(38.0).do(func():
@@ -89,17 +122,18 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 	)
 
 	timeline.at(48.0).do(func():
+		MAX_FAN_DEGREES = 75
 		set_origin(Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_BOTTOM - 8.0),
 			8)
 	)
 
 	# 偶数狙：同一次发射、左右各 7 颗；左边向左侧展开，右边向右侧展开。
-	timeline.at(1.0).every(0.2).times(360).do(func():
+	timeline.at(1.0).every(发弹间隔1).times(发弹次数1).do(func():
 		var 发射方向 := Vector2.DOWN
 		var 自机 := ctx.player.get_player()
 		if is_instance_valid(自机):
 			发射方向 = (自机.global_position - origin).normalized()
-		var 进度 := clampf(float(_rainbow_volley) / 40.0, 0.0, 1.0)
+		var 进度 := clampf(_rainbow_alpha_time / RAINBOW_ALPHA_SECONDS, 0.0, 1.0)
 		# 只改发射时的 tint alpha，不碰弹道/角度逻辑。
 		var 透明度 := lerpf(RAINBOW_ALPHA_START, RAINBOW_ALPHA_END, 进度)
 		for spec in _rainbow_specs:
