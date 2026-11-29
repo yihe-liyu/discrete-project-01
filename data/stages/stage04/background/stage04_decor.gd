@@ -31,17 +31,17 @@ extends CoroutineScript
 @export var dusk_descent_enabled: bool = true
 @export_range(1.0, 600.0, 1.0) var dusk_descent_duration: float = 90.0
 ## 高位起点：屏幕纵向 0=地平线，1=顶部。
-@export_range(0.0, 1.0, 0.01) var dusk_high_gradient_start: float = 0.58
-@export_range(0.0, 1.0, 0.01) var dusk_high_gradient_end: float = 0.96
-@export_range(0.0, 1.0, 0.01) var dusk_high_band_center: float = 0.68
+@export_range(0.0, 1.0, 0.01) var dusk_high_gradient_start: float = 0.28
+@export_range(0.0, 1.0, 0.01) var dusk_high_gradient_end: float = 0.66
+@export_range(0.0, 1.0, 0.01) var dusk_high_band_center: float = 0.6
 
 @export_group("黄昏天空")
 ## 屏幕纵向 0=地平线，1=画面顶部。
-@export_range(0.0, 1.0, 0.01) var dusk_gradient_start: float = 0.12
-@export_range(0.0, 1.0, 0.01) var dusk_gradient_end: float = 0.82
+@export_range(0.0, 1.0, 0.01) var dusk_gradient_start: float = 0.06
+@export_range(0.0, 1.0, 0.01) var dusk_gradient_end: float = 0.58
 ## 暖色彩带中心高度；调大 = 橙色带往上移。
-@export_range(0.0, 1.0, 0.01) var dusk_band_center: float = 0.70
-@export_range(0.01, 0.6, 0.01) var dusk_band_width: float = 0.24
+@export_range(0.0, 1.0, 0.01) var dusk_band_center: float = 0.6
+@export_range(0.01, 0.6, 0.01) var dusk_band_width: float = 0.3
 ## 类似记忆值水面的彩色流动层强度。
 @export_range(0.0, 1.0, 0.01) var dusk_color_layer_strength: float = 0.8
 @export_range(0.5, 8.0, 0.1) var dusk_color_layer_scale: float = 4
