@@ -46,18 +46,21 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 			AssetRegistry.sounds["shoot"])
 	)
 
-	# 彩虹狙：以偶数狙的瞄准方向为基准，向左右两侧展开；独立节奏。
+	# 彩虹狙：左右两个发射点，各 7 颗；左边向左侧展开，右边向右侧展开。
 	timeline.at(2.0).every(1.2).times(30).do(func():
-		var origin := Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0)
-		var 发射方向 := Vector2.DOWN
 		var 自机 := ctx.player.get_player()
-		if is_instance_valid(自机):
-			发射方向 = (自机.global_position - origin).normalized()
 		var 进度 := clampf(float(_rainbow_volley) / 40.0, 0.0, 1.0)
 		var 角间隔 := deg_to_rad(lerpf(0.2, 10.0, 进度))
-		for i in RAINBOW_COUNT:
-			var 方向 := 发射方向.rotated(float(i - 3) * 角间隔)
-			ctx.bullets.shoot(_rainbow_specs[i], origin, 方向)
+		for side in [-1.0, 1.0]:
+			var origin := Vector2(
+				GameConfig.FIELD_CENTER_X + side * 220.0,
+				GameConfig.FIELD_TOP + 8.0)
+			var 发射方向 := Vector2.DOWN
+			if is_instance_valid(自机):
+				发射方向 = (自机.global_position - origin).normalized()
+			for i in RAINBOW_COUNT:
+				var 方向 := 发射方向.rotated(side * float(i) * 角间隔)
+				ctx.bullets.shoot(_rainbow_specs[i], origin, 方向)
 		_rainbow_volley += 1
 		AudioManager.play_sfx(AssetRegistry.sounds["shoot"])
 	)
