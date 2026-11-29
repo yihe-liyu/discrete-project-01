@@ -29,7 +29,7 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		ctx.stage.show_logo(标题纹理, Vector2(GameConfig.FIELD_CENTER_X, 250))
 	)
 
-	# 偶数狙本体：每次七色弹，向左右两侧对称展开；不是两套独立弹幕。
+	# 偶数狙：同一次发射、左右各 7 颗；左边向左侧展开，右边向右侧展开。
 	timeline.at(1.0).every(0.2).times(120).do(func():
 		var origin := Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0)
 		var 发射方向 := Vector2.DOWN
@@ -38,9 +38,10 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 			发射方向 = (自机.global_position - origin).normalized()
 		var 进度 := clampf(float(_rainbow_volley) / 40.0, 0.0, 1.0)
 		var 角间隔 := deg_to_rad(lerpf(0.2, 10.0, 进度))
-		for i in RAINBOW_COUNT:
-			var 方向 := 发射方向.rotated(float(i - 3) * 角间隔)
-			ctx.bullets.shoot(_rainbow_specs[i], origin, 方向)
+		for side in [-1.0, 1.0]:
+			for i in RAINBOW_COUNT:
+				var 方向 := 发射方向.rotated(side * float(i) * 角间隔)
+				ctx.bullets.shoot(_rainbow_specs[i], origin, 方向)
 		_rainbow_volley += 1
 		AudioManager.play_sfx(AssetRegistry.sounds["shoot"])
 	)
