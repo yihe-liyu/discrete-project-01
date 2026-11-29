@@ -40,7 +40,8 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		var 角间隔 := deg_to_rad(lerpf(0.2, 10.0, 进度))
 		for side in [-1.0, 1.0]:
 			for i in RAINBOW_COUNT:
-				var 方向 := 发射方向.rotated(side * float(i) * 角间隔)
+				# 从第 1 个角间隔开始，避免 0° 那颗压在正中，中间留空。
+				var 方向 := 发射方向.rotated(side * float(i + 1) * 角间隔)
 				ctx.bullets.shoot(_rainbow_specs[i], origin, 方向)
 		_rainbow_volley += 1
 		AudioManager.play_sfx(AssetRegistry.sounds["shoot"])
