@@ -9,7 +9,7 @@ extends Node3D
 ## 与 InfiniteValley.forward_speed 对齐
 @export var scroll_speed: float = 80.0
 ## 石头越过镜头多远后回收到远处
-@export var recycle_z: float = 45.0
+@export var recycle_z: float = 120.0
 ## 贴壁石头占比
 @export var wall_ratio: float = 0.28
 ## 成簇散布：一部分石头围绕这些簇中心生成，避免完全均匀随机。
