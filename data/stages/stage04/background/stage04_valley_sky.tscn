@@ -37,7 +37,7 @@ height = 4000.0
 rings = 24
 
 [sub_resource type="ShaderMaterial" id="GroundMat"]
-render_priority = -1
+render_priority = 0
 shader = ExtResource("8_ground")
 shader_parameter/deep_color = Color(0.13, 0.21, 0.23, 1)
 shader_parameter/stone_color = Color(0.3, 0.42, 0.43, 1)
