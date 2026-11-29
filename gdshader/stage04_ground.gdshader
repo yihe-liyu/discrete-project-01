@@ -1,8 +1,6 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, shadows_disabled;
 
-#include "res://gdshader/stage04_atmosphere.gdshaderinc"
-
 
 uniform vec3 deep_color : source_color = vec3(0.13, 0.21, 0.23);
 uniform vec3 stone_color : source_color = vec3(0.3, 0.42, 0.43);
@@ -58,9 +56,9 @@ void fragment() {
 	float fleck = step(0.88, noise(p * 0.65 + 11.0));
 	col += vec3(0.035, 0.05, 0.06) * fleck;
 
-	float atmo = atmosphere_factor(length(VERTEX));
-	ALBEDO = mix(col * brightness, stage04_atmosphere_color, atmo);
-	EMISSION = mix(col * 0.12 * brightness, stage04_atmosphere_color * 0.04, atmo);
+	// 地面不吃泛红大气，保持石面自身颜色。
+	ALBEDO = col * brightness;
+	EMISSION = col * 0.12 * brightness;
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;
 }

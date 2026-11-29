@@ -23,17 +23,17 @@ extends CoroutineScript
 
 @export_group("前进速度")
 ## 山谷 / 地面 / 彩石统一前进速度。改这里三处一起变。
-@export var forward_speed: float = 50.0
+@export var forward_speed: float = 70.0
 ## 预计一局时长（秒）；连续山壁长度 = speed × duration + margin。
-@export var run_duration_seconds: float = 480.0
+@export var run_duration_seconds: float = 90.0
 @export var continuous_length_margin: float = 1600.0
 
 @export_group("黄昏上升/下降")
 ## 道中开始时天空颜色分界线在高位，随后下降到下方终值。
 @export var dusk_descent_enabled: bool = true
 ## 道中开始后先保持高位多少秒，再开始下降。
-@export_range(0.0, 600.0, 1.0) var dusk_descent_delay: float = 0.0
-@export_range(1.0, 600.0, 1.0) var dusk_descent_duration: float = 120.0
+@export_range(0.0, 600.0, 1.0) var dusk_descent_delay: float = 40.0
+@export_range(1.0, 600.0, 1.0) var dusk_descent_duration: float = 40.0
 ## 高位起点：屏幕纵向 0=地平线，1=顶部。
 @export_range(0.0, 1.0, 0.01) var dusk_high_gradient_start: float = 0.28
 @export_range(0.0, 1.0, 0.01) var dusk_high_gradient_end: float = 0.66
@@ -47,8 +47,8 @@ extends CoroutineScript
 @export_range(0.0, 1.0, 0.01) var dusk_band_center: float = 0.6
 @export_range(0.01, 0.6, 0.01) var dusk_band_width: float = 0.3
 ## 类似记忆值水面的彩色流动层强度。
-@export_range(0.0, 1.0, 0.01) var dusk_color_layer_strength: float = 0.8
-@export_range(0.5, 8.0, 0.1) var dusk_color_layer_scale: float = 4
+@export_range(0.0, 1.0, 0.01) var dusk_color_layer_strength: float = 0.3
+@export_range(0.5, 8.0, 0.1) var dusk_color_layer_scale: float = 5
 ## 彩色层覆盖范围：0=地平线，1=画面顶部。
 @export_range(0.0, 1.0, 0.01) var dusk_color_layer_bottom: float = 0.02
 @export_range(0.0, 1.0, 0.01) var dusk_color_layer_top: float = 0.98
@@ -79,6 +79,7 @@ func _on_start() -> void:
 	_apply_dusk_sky_params()
 	_apply_color_layer_bounds()
 	_capture_sky_horizon()
+	_apply_ground_sky_color(_sky_horizon_start)
 	_dusk_elapsed = 0.0
 	_dusk_active = dusk_descent_enabled and dusk_descent_duration > 0.01
 	if _dusk_active:
@@ -113,6 +114,7 @@ func _tick(_ctx: StageContext) -> Variant:
 		"stage04_atmosphere_strength",
 		lerpf(atmosphere_strength, atmosphere_descent_strength, eased))
 	_apply_dusk_horizon(eased)
+	_apply_ground_sky_color(_sky_horizon_start.lerp(dusk_descent_horizon_color, eased))
 	if t >= 1.0:
 		_dusk_active = false
 	return true
@@ -197,6 +199,12 @@ func _build_camera_timeline() -> void:
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 	)
 
+	_camera_timeline.at(85).do(func():
+		ctx.background.rotate_camera_by(
+			Vector3(deg_to_rad(-40), 0, 0), 15,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
+	)
+
 
 func _capture_sky_horizon() -> void:
 	var dome := ctx.background.get_node_or_null("SkyDome") as MeshInstance3D
@@ -208,6 +216,13 @@ func _capture_sky_horizon() -> void:
 	var value = mat.get_shader_parameter("sky_horizon")
 	if value is Color:
 		_sky_horizon_start = value
+
+
+func _apply_ground_sky_color(color: Color) -> void:
+	var ground := ctx.background.get_node_or_null("Ground") as MeshInstance3D
+	if ground == null or not ground.material_override is ShaderMaterial:
+		return
+	(ground.material_override as ShaderMaterial).set_shader_parameter("sky_color", color)
 
 
 func _apply_dusk_horizon(eased: float) -> void:

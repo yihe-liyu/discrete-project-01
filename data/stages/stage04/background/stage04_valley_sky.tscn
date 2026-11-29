@@ -32,8 +32,8 @@ shader_parameter/color_layer_top = 0.98
 shader_parameter/color_layer_edge = 0.12
 
 [sub_resource type="SphereMesh" id="SkyDomeMesh"]
-radius = 4000.0
-height = 4000.0
+radius = 90000.0
+height = 90000.0
 rings = 24
 
 [sub_resource type="ShaderMaterial" id="GroundMat"]
