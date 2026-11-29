@@ -21,7 +21,7 @@ extends CoroutineScript
 
 @export_group("前进速度")
 ## 山谷 / 地面 / 彩石统一前进速度。改这里三处一起变。
-@export var forward_speed: float = 80.0
+@export var forward_speed: float = 100.0
 ## 预计一局时长（秒）；连续山壁长度 = speed × duration + margin。
 @export var run_duration_seconds: float = 480.0
 @export var continuous_length_margin: float = 1600.0
@@ -43,8 +43,12 @@ extends CoroutineScript
 @export_range(0.0, 1.0, 0.01) var dusk_band_center: float = 0.70
 @export_range(0.01, 0.6, 0.01) var dusk_band_width: float = 0.24
 ## 类似记忆值水面的彩色流动层强度。
-@export_range(0.0, 0.6, 0.01) var dusk_color_layer_strength: float = 0.6
-@export_range(0.5, 8.0, 0.1) var dusk_color_layer_scale: float = 3.2
+@export_range(0.0, 1.0, 0.01) var dusk_color_layer_strength: float = 0.8
+@export_range(0.5, 8.0, 0.1) var dusk_color_layer_scale: float = 4
+## 彩色层覆盖范围：0=地平线，1=画面顶部。
+@export_range(0.0, 1.0, 0.01) var dusk_color_layer_bottom: float = 0.02
+@export_range(0.0, 1.0, 0.01) var dusk_color_layer_top: float = 0.98
+@export_range(0.01, 0.5, 0.01) var dusk_color_layer_edge: float = 0.12
 
 var _dusk_elapsed: float = 0.0
 var _dusk_active: bool = false
@@ -68,6 +72,7 @@ func _on_start() -> void:
 	apply_atmosphere()
 	_build_camera_timeline()
 	_apply_dusk_sky_params()
+	_apply_color_layer_bounds()
 	_dusk_elapsed = 0.0
 	_dusk_active = dusk_descent_enabled and dusk_descent_duration > 0.01
 	if _dusk_active:
@@ -155,7 +160,7 @@ func _build_camera_timeline() -> void:
 			Vector3(deg_to_rad(15), deg_to_rad(10), 0), 4,
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 		ctx.background.move_camera_by(
-			Vector3(50, 0, 0), 4,
+			Vector3(50, 50, 0), 4,
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 	)
 
@@ -164,7 +169,7 @@ func _build_camera_timeline() -> void:
 			Vector3(deg_to_rad(15), deg_to_rad(-20), 0), 4,
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 		ctx.background.move_camera_by(
-			Vector3(-100, 0, 0), 4,
+			Vector3(-100, 50, 0), 4,
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 	)
 
@@ -174,6 +179,12 @@ func _build_camera_timeline() -> void:
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 		ctx.background.move_camera_by(
 			Vector3(50, 0, 0), 6,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
+	)
+
+	_camera_timeline.at(48).do(func():
+		ctx.background.rotate_camera_by(
+			Vector3(deg_to_rad(40), 0, 0), 8,
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 	)
 
@@ -232,6 +243,20 @@ func _apply_motion() -> void:
 func _apply_dusk_sky_params() -> void:
 	_apply_dusk_values(dusk_gradient_start, dusk_gradient_end, dusk_band_center,
 		dusk_band_width, dusk_color_layer_strength, dusk_color_layer_scale)
+
+
+func _apply_color_layer_bounds() -> void:
+	if ctx == null or ctx.background == null:
+		return
+	var dome := ctx.background.get_node_or_null("SkyDome") as MeshInstance3D
+	if dome == null:
+		return
+	var mat := dome.material_override as ShaderMaterial
+	if mat == null:
+		return
+	mat.set_shader_parameter("color_layer_bottom", dusk_color_layer_bottom)
+	mat.set_shader_parameter("color_layer_top", dusk_color_layer_top)
+	mat.set_shader_parameter("color_layer_edge", dusk_color_layer_edge)
 
 
 func _apply_dusk_values(gradient_start: float, gradient_end: float, band_center: float,

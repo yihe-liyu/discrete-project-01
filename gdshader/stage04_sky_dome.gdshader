@@ -19,6 +19,10 @@ uniform float dusk_band_width : hint_range(0.01, 0.6) = 0.24;
 // 记忆值水面的彩色层：低频有机噪声，五段色相。
 uniform float color_layer_strength : hint_range(0.0, 0.6) = 0.48;
 uniform float color_layer_scale : hint_range(0.5, 8.0) = 3.2;
+// 彩色层在屏幕纵向的覆盖范围（0=地平线，1=画面顶部）。
+uniform float color_layer_bottom : hint_range(0.0, 1.0) = 0.02;
+uniform float color_layer_top : hint_range(0.0, 1.0) = 0.98;
+uniform float color_layer_edge : hint_range(0.01, 0.5) = 0.12;
 
 varying vec3 v_world;
 
@@ -90,7 +94,8 @@ void fragment() {
 	float n2 = fbm2(layer_uv * 1.9 + vec2(-TIME * 0.008, TIME * 0.010) + 11.0);
 	float hue = fract(n1 * 1.25 + n2 * 0.75 + TIME * 0.012);
 	float mask = smoothstep(0.32, 0.82, n1 * 0.65 + n2 * 0.35);
-	mask *= smoothstep(0.08, 0.30, h) * (1.0 - smoothstep(0.72, 0.96, h));
+	mask *= smoothstep(color_layer_bottom, color_layer_bottom + color_layer_edge, h);
+	mask *= 1.0 - smoothstep(color_layer_top - color_layer_edge, color_layer_top, h);
 	col = mix(col, memory_palette(hue), mask * color_layer_strength);
 	// 轻微静态抖动，避免暗部渐变色带。
 	col += (hash(FRAGCOORD.xy + 17.0) - 0.5) / 255.0;
