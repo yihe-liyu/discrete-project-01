@@ -1,17 +1,22 @@
 extends CoroutineScript
 
 var _stage_director: StageDirector
-## 彩虹狙：七发同点低透明重叠，之后用不同横向加速度拉开成七彩。
+## 彩虹狙：七发同点低透明重叠，之后按发射角逐轮展开成七彩。
 const RAINBOW_COUNT := 7
 ## 当前是第几轮彩虹狙；用来逐轮增大发射角间隔。
 var _rainbow_volley: int = 0
 var _rainbow_specs: Array[SpawnSpec] = []
+## 原本的偶数狙：一次两发，保留原节奏。
+var _even_sniper_spec: SpawnSpec
 
 func start(p_ctx: StageContext, p_target: Node2D = null):
 	ctx = p_ctx
 	if p_target: target = p_target
 
 	_stage_director = StageDirector.new(ctx)
+
+	_even_sniper_spec = SpawnSpec.new().enemy().blend(true).tex("小玉") \
+		.color(Color(0.95, 0.72, 0.8)).speed(230.0)
 
 	for i in RAINBOW_COUNT:
 		var rainbow_color := Color.from_hsv(float(i) / float(RAINBOW_COUNT), 0.85, 1.0, 0.18)
@@ -29,8 +34,20 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		ctx.stage.show_logo(标题纹理, Vector2(GameConfig.FIELD_CENTER_X, 250))
 	)
 
-	# 彩虹狙：七颗都走直线；发射角间隔逐轮变大，从叠成白色到散成七彩。
+	# 偶数狙：保持原来的两发、原节奏。
 	timeline.at(1.0).every(0.2).times(120).do(func():
+		var origin := Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0)
+		var 发射方向 := Vector2.DOWN
+		var 自机 := ctx.player.get_player()
+		if is_instance_valid(自机):
+			发射方向 = (自机.global_position - origin).normalized()
+		ctx.bullets.shoot_spread(
+			_even_sniper_spec, 2, deg_to_rad(5.0), 发射方向, origin,
+			AssetRegistry.sounds["shoot"])
+	)
+
+	# 彩虹狙：以偶数狙的瞄准方向为基准，向左右两侧展开；独立节奏。
+	timeline.at(2.0).every(1.2).times(30).do(func():
 		var origin := Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0)
 		var 发射方向 := Vector2.DOWN
 		var 自机 := ctx.player.get_player()
