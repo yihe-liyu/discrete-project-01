@@ -5,13 +5,14 @@ var _stage_director: StageDirector
 const RAINBOW_COUNT := 7
 ## 中间固定空隙的半角。
 const CENTER_GAP_DEGREES := 6.0
-## 单侧最大扇角；到顶后不再继续变宽。
-const MAX_FAN_DEGREES := 75.0
+## 单侧扇角目标值；改动它会自动追到新目标。
+var MAX_FAN_DEGREES: float = 75.0
+## 扇角追赶目标的速度（度/秒）。
+const FAN_DEGREES_PER_SECOND := 9.0
+var _fan_degrees_current: float = 0.0
 ## 发射时透明度：开局叠白，随后逐轮恢复。
 const RAINBOW_ALPHA_START := 0.18
 const RAINBOW_ALPHA_END := 1.0
-## 24 秒改变发射点时的移动时长。
-const ORIGIN_MOVE_DURATION := 3.0
 ## 当前是第几轮彩虹狙；用来逐轮增大发射角间隔。
 var _rainbow_volley: int = 0
 var _rainbow_specs: Array[SpawnSpec] = []
@@ -42,6 +43,9 @@ func _tick(p_ctx: StageContext) -> Variant:
 		origin = _origin_from.lerp(_origin_target, eased)
 		if t >= 1.0:
 			_origin_duration = 0.0
+
+	_fan_degrees_current = move_toward(
+		_fan_degrees_current, MAX_FAN_DEGREES, FAN_DEGREES_PER_SECOND * dt)
 	return super._tick(p_ctx)
 
 
@@ -67,14 +71,28 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		ctx.stage.show_logo(标题纹理, Vector2(GameConfig.FIELD_CENTER_X, 250))
 	)
 
-	# 24 秒：改变彩虹狙发射点；位置之后在这里改。
 	timeline.at(24.0).do(func():
-		set_origin(Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0),
-			ORIGIN_MOVE_DURATION)
+		set_origin(Vector2(GameConfig.FIELD_CENTER_X + 140, GameConfig.FIELD_TOP + 200.0),
+			4)
+	)
+
+	timeline.at(30.0).do(func():
+		set_origin(Vector2(GameConfig.FIELD_CENTER_X - 125, GameConfig.FIELD_TOP + 450.0),
+			4)
+	)
+
+	timeline.at(38.0).do(func():
+		set_origin(Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 250.0),
+			6)
+	)
+
+	timeline.at(48.0).do(func():
+		set_origin(Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_BOTTOM - 8.0),
+			8)
 	)
 
 	# 偶数狙：同一次发射、左右各 7 颗；左边向左侧展开，右边向右侧展开。
-	timeline.at(1.0).every(0.2).times(240).do(func():
+	timeline.at(1.0).every(0.2).times(360).do(func():
 		var 发射方向 := Vector2.DOWN
 		var 自机 := ctx.player.get_player()
 		if is_instance_valid(自机):
@@ -85,7 +103,7 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		for spec in _rainbow_specs:
 			spec.tint.a = 透明度
 		var 中心角 := deg_to_rad(CENTER_GAP_DEGREES)
-		var 单侧扇角 := deg_to_rad(MAX_FAN_DEGREES) * 进度
+		var 单侧扇角 := deg_to_rad(_fan_degrees_current)
 		p_ctx.audio.play_sfx(AssetRegistry.sounds["kira"])
 		for side in [-1.0, 1.0]:
 			for i in RAINBOW_COUNT:
