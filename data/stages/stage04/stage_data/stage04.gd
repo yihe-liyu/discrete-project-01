@@ -3,6 +3,8 @@ extends CoroutineScript
 var _stage_director: StageDirector
 ## 彩虹狙：七发同点低透明重叠，之后用不同横向加速度拉开成七彩。
 const RAINBOW_COUNT := 7
+## 当前是第几轮彩虹狙；用来逐轮增大发射角间隔。
+var _rainbow_volley: int = 0
 var _rainbow_specs: Array[SpawnSpec] = []
 
 func start(p_ctx: StageContext, p_target: Node2D = null):
@@ -27,19 +29,19 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		ctx.stage.show_logo(标题纹理, Vector2(GameConfig.FIELD_CENTER_X, 250))
 	)
 
-	# 彩虹狙：七发同点、低透明；之后不同横向加速度把七彩慢慢拉开。
+	# 彩虹狙：七颗都走直线；发射角间隔逐轮变大，从叠成白色到散成七彩。
 	timeline.at(1.0).every(0.2).times(120).do(func():
 		var origin := Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0)
 		var 发射方向 := Vector2.DOWN
 		var 自机 := ctx.player.get_player()
 		if is_instance_valid(自机):
 			发射方向 = (自机.global_position - origin).normalized()
-		var 横向 := 发射方向.orthogonal()
+		var 进度 := clampf(float(_rainbow_volley) / 40.0, 0.0, 1.0)
+		var 角间隔 := deg_to_rad(lerpf(0.2, 10.0, 进度))
 		for i in RAINBOW_COUNT:
-			var 偏移 := float(i - 3)
-			_rainbow_specs[i].with_behavior(
-				BulletBehaviors.accel(横向 * 偏移 * 48.0))
-			ctx.bullets.shoot(_rainbow_specs[i], origin, 发射方向)
+			var 方向 := 发射方向.rotated(float(i - 3) * 角间隔)
+			ctx.bullets.shoot(_rainbow_specs[i], origin, 方向)
+		_rainbow_volley += 1
 		AudioManager.play_sfx(AssetRegistry.sounds["shoot"])
 	)
 
