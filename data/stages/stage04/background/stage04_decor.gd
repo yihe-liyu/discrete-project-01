@@ -46,8 +46,24 @@ extends CoroutineScript
 @export_range(0.0, 0.6, 0.01) var dusk_color_layer_strength: float = 0.6
 @export_range(0.5, 8.0, 0.1) var dusk_color_layer_scale: float = 3.2
 
+@export_group("相机时间线（示例）")
+## 打开后按下面三个时刻触发相机动作；关掉则镜头完全静止。
+@export var camera_cues_enabled: bool = true
+## 第 1 段：道中开始后多少秒轻轻抬头。
+@export var camera_lift_time: float = 18.0
+@export var camera_lift_distance: float = 28.0
+@export var camera_lift_duration: float = 8.0
+## 第 2 段：多少秒后把 FOV 稍微拉远。
+@export var camera_fov_time: float = 55.0
+@export var camera_fov_target: float = 66.0
+@export var camera_fov_duration: float = 8.0
+## 第 3 段：多少秒后回正镜头旋转。
+@export var camera_recenter_time: float = 95.0
+@export var camera_recenter_duration: float = 10.0
+
 var _dusk_elapsed: float = 0.0
 var _dusk_active: bool = false
+var _camera_timeline: Timeline
 
 
 func _on_start() -> void:
@@ -56,6 +72,7 @@ func _on_start() -> void:
 	_apply_motion()
 	apply_brightness()
 	apply_atmosphere()
+	_build_camera_timeline()
 	_apply_dusk_sky_params()
 	_dusk_elapsed = 0.0
 	_dusk_active = dusk_descent_enabled and dusk_descent_duration > 0.01
@@ -66,9 +83,13 @@ func _on_start() -> void:
 
 
 func _tick(_ctx: StageContext) -> Variant:
+	var dt := get_dt()
+	if _camera_timeline:
+		_camera_timeline.tick(dt)
+
 	if not _dusk_active:
 		return true
-	_dusk_elapsed += get_dt()
+	_dusk_elapsed += dt
 	var t := clampf(_dusk_elapsed / dusk_descent_duration, 0.0, 1.0)
 	var eased := t * t * (3.0 - 2.0 * t)
 	_apply_dusk_values(
@@ -86,6 +107,35 @@ func _tick(_ctx: StageContext) -> Variant:
 	if t >= 1.0:
 		_dusk_active = false
 	return true
+
+
+## 相机时间线基础：想加新的时刻，直接在这里继续 .at(秒).do(...)。
+func _build_camera_timeline() -> void:
+	if not camera_cues_enabled:
+		return
+	_camera_timeline = start_timeline()
+
+	# 18s：轻抬头，避免和山谷前进方向叠加。
+	_camera_timeline.at(camera_lift_time).do(func():
+		ctx.background.move_camera_by(
+			Vector3(0, camera_lift_distance, 0), camera_lift_duration,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
+	)
+
+	# 55s：FOV 稍微拉远。
+	_camera_timeline.at(camera_fov_time).do(func():
+		ctx.background.tween_camera_fov(camera_fov_target, camera_fov_duration)
+	)
+
+	# 95s：回正旋转（当前初始为 -12°，这里回 0°）。
+	_camera_timeline.at(camera_recenter_time).do(func():
+		ctx.background.tween_camera_rotation(Vector3.ZERO, camera_recenter_duration)
+	)
+
+	# 模板：更多事件照这个格式加。
+	# _camera_timeline.at(120.0).do(func():
+	#     ctx.background.move_camera_by(Vector3(0, -20, 0), 6.0)
+	# )
 
 
 ## 统一大气透视入口：颜色会按比例受天空 horizon/tint 影响。
