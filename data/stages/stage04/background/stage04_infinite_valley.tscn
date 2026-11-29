@@ -25,7 +25,6 @@ width = 850.0
 valley_half_width = 65.0
 wall_height = 560.0
 z_segments = 96
-noise_seed = 41
 noise_frequency = 0.008
 forward_speed = 80.0
 camera_z = 30.0

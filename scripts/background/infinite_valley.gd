@@ -10,9 +10,6 @@ extends Node3D
 @export var valley_half_width: float = 65.0
 @export var wall_height: float = 560.0
 @export var z_segments: int = 96
-@export var noise_seed: int = 41
-## 每次实例化时用表现随机流重掷种子；关掉则固定 noise_seed，方便复现。
-@export var randomize_seed: bool = true
 @export var noise_frequency: float = 0.008
 @export var forward_speed: float = 80.0
 @export var camera_z: float = 30.0
@@ -50,9 +47,7 @@ var _seed_value: int = 41
 
 
 func _ready() -> void:
-	var seed_value := noise_seed
-	if randomize_seed:
-		seed_value = int(RNG.fx_randf_range(1.0, 2147483000.0))
+	var seed_value := int(RNG.fx_randf_range(1.0, 2147483000.0))
 	_seed_value = seed_value
 	_noise = FastNoiseLite.new()
 	_noise.seed = seed_value

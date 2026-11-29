@@ -2,9 +2,6 @@ extends Node3D
 ## Stage04 谷底/山壁彩色石块散布：一个 MultiMesh，实例颜色区分。
 
 @export var count: int = 150
-@export var rng_seed: int = 404
-## 每次实例化时用表现随机流重掷种子；关掉则固定 rng_seed，方便复现。
-@export var randomize_seed: bool = true
 @export var valley_half_width: float = 110.0
 @export var z_near: float = 40.0
 @export var z_far: float = 3200.0
@@ -45,7 +42,7 @@ var _cluster_t: PackedFloat32Array
 
 func _ready() -> void:
 	_rng = RandomNumberGenerator.new()
-	_rng.seed = int(RNG.fx_randf_range(1.0, 2147483000.0)) if randomize_seed else rng_seed
+	_rng.seed = int(RNG.fx_randf_range(1.0, 2147483000.0))
 	_valley = get_node_or_null(^"../Valley")
 
 	var mm := MultiMesh.new()
