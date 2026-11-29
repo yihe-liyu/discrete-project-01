@@ -17,6 +17,8 @@ extends CoroutineScript
 @export_range(0.0, 1.0, 0.01) var atmosphere_strength: float = 0.9
 ## 分界线下降后，大气色从玫瑰色褪到的冷色。
 @export var atmosphere_descent_color: Color = Color(0.46, 0.52, 0.66)
+## 分界线下降后，天空底部暖色褪到的冷色；避免线下面仍然红黄。
+@export var dusk_descent_horizon_color: Color = Color(0.20, 0.18, 0.31)
 @export_range(0.0, 1.0, 0.01) var atmosphere_descent_strength: float = 0.15
 
 @export_group("前进速度")
@@ -37,8 +39,8 @@ extends CoroutineScript
 
 @export_group("黄昏天空")
 ## 屏幕纵向 0=地平线，1=画面顶部。
-@export_range(0.0, 1.0, 0.01) var dusk_gradient_start: float = 0.06
-@export_range(0.0, 1.0, 0.01) var dusk_gradient_end: float = 0.58
+@export_range(0.0, 1.0, 0.01) var dusk_gradient_start: float = 0.02
+@export_range(0.0, 1.0, 0.01) var dusk_gradient_end: float = 0.24
 ## 暖色彩带中心高度；调大 = 橙色带往上移。
 @export_range(0.0, 1.0, 0.01) var dusk_band_center: float = 0.6
 @export_range(0.01, 0.6, 0.01) var dusk_band_width: float = 0.3
@@ -52,6 +54,7 @@ extends CoroutineScript
 
 var _dusk_elapsed: float = 0.0
 var _dusk_active: bool = false
+var _sky_horizon_start: Color = Color(0.98, 0.58, 0.35)
 var _camera_timeline: Timeline
 var _speed_current: float = 80.0
 var _speed_from: float = 80.0
@@ -73,6 +76,7 @@ func _on_start() -> void:
 	_build_camera_timeline()
 	_apply_dusk_sky_params()
 	_apply_color_layer_bounds()
+	_capture_sky_horizon()
 	_dusk_elapsed = 0.0
 	_dusk_active = dusk_descent_enabled and dusk_descent_duration > 0.01
 	if _dusk_active:
@@ -104,6 +108,7 @@ func _tick(_ctx: StageContext) -> Variant:
 	RenderingServer.global_shader_parameter_set(
 		"stage04_atmosphere_strength",
 		lerpf(atmosphere_strength, atmosphere_descent_strength, eased))
+	_apply_dusk_horizon(eased)
 	if t >= 1.0:
 		_dusk_active = false
 	return true
@@ -187,6 +192,29 @@ func _build_camera_timeline() -> void:
 			Vector3(deg_to_rad(40), 0, 0), 8,
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 	)
+
+
+func _capture_sky_horizon() -> void:
+	var dome := ctx.background.get_node_or_null("SkyDome") as MeshInstance3D
+	if dome == null:
+		return
+	var mat := dome.material_override as ShaderMaterial
+	if mat == null:
+		return
+	var value = mat.get_shader_parameter("sky_horizon")
+	if value is Color:
+		_sky_horizon_start = value
+
+
+func _apply_dusk_horizon(eased: float) -> void:
+	var dome := ctx.background.get_node_or_null("SkyDome") as MeshInstance3D
+	if dome == null:
+		return
+	var mat := dome.material_override as ShaderMaterial
+	if mat == null:
+		return
+	mat.set_shader_parameter("sky_horizon",
+		_sky_horizon_start.lerp(dusk_descent_horizon_color, eased))
 
 
 ## 统一大气透视入口：颜色会按比例受天空 horizon/tint 影响。
