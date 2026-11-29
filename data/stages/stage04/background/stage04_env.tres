@@ -1,32 +1,28 @@
-[gd_resource type="Resource" script_class="BackgroundEnvPreset" format=3]
+[gd_resource type="Resource" script_class="BackgroundEnvPreset" format=3 uid="uid://eht8oaomqxst"]
 
 [ext_resource type="Script" uid="uid://d8soul1cjjam" path="res://scripts/background/background_env_preset.gd" id="1"]
-
-[ext_resource type="ShaderMaterial" path="res://data/stages/stage04/background/stage04_sky.tres" id="2_sky"]
+[ext_resource type="Material" path="res://data/stages/stage04/background/stage04_sky.tres" id="2_sky"]
 
 [sub_resource type="Sky" id="Sky_stage04"]
 sky_material = ExtResource("2_sky")
-radiance_size = 3
 
 [sub_resource type="Environment" id="Environment_stage04"]
 background_mode = 2
 sky = SubResource("Sky_stage04")
+ambient_light_source = 3
+ambient_light_color = Color(0.55, 0.44, 0.46, 1)
+ambient_light_energy = 0.45
 fog_enabled = true
 fog_mode = 1
 fog_light_color = Color(0.68, 0.52, 0.5, 1)
 fog_light_energy = 0.8
 fog_density = 0.035
+fog_aerial_perspective = 0.1
+fog_sky_affect = 0.0
+fog_height = 60.0
+fog_depth_curve = 1.35
 fog_depth_begin = 1000.0
 fog_depth_end = 4000.0
-fog_depth_curve = 1.35
-fog_height = 60.0
-fog_height_density = 0.0
-fog_sky_affect = 0.0
-fog_aerial_perspective = 0.1
-ambient_light_source = 3
-ambient_light_color = Color(0.55, 0.44, 0.46, 1)
-ambient_light_sky_contribution = 1.0
-ambient_light_energy = 0.45
 
 [resource]
 script = ExtResource("1")

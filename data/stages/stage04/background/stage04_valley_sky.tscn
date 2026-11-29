@@ -74,6 +74,7 @@ wall_height = 900.0
 build_floor = false
 build_forest = false
 continuous_walls = true
+plain_half_width = 4000.0
 
 [node name="Sun" type="DirectionalLight3D" parent="." index="5" unique_id=77474095]
 transform = Transform3D(0.88294756, 0.2890356, -0.36994866, 0, 0.7880108, 0.6156615, 0.46947157, -0.5435968, 0.6957722, 0, 0, 0)
@@ -89,6 +90,7 @@ light_specular = 0.0
 
 [node name="Stones" type="Node3D" parent="." index="7" unique_id=1717152282]
 script = ExtResource("9_stones")
+z_far = 10000.0
 
 [node name="BlackFog" parent="." index="8" unique_id=882778724 instance=ExtResource("12_fog")]
 
