@@ -1,7 +1,7 @@
 extends Node3D
 ## Stage04 谷底/山壁彩色石块散布：一个 MultiMesh，实例颜色区分。
 
-@export var count: int = 200
+@export var count: int = 400
 @export var valley_half_width: float = 110.0
 @export var z_near: float = 40.0
 @export var z_far: float = 5200.0
@@ -36,6 +36,7 @@ var _wall_side: PackedFloat32Array
 var _wall_t: PackedFloat32Array
 var _floor_side: PackedFloat32Array
 var _floor_t: PackedFloat32Array
+var _floor_plain: PackedByteArray
 var _cluster_z: PackedFloat32Array
 var _cluster_x: PackedFloat32Array
 var _cluster_side: PackedFloat32Array
@@ -58,6 +59,7 @@ func _ready() -> void:
 	_wall_t.resize(count)
 	_floor_side.resize(count)
 	_floor_t.resize(count)
+	_floor_plain.resize(count)
 	_cluster_z.resize(cluster_count)
 	_cluster_x.resize(cluster_count)
 	_cluster_side.resize(cluster_count)
@@ -137,11 +139,17 @@ func _process(delta: float) -> void:
 				# 山壁走完：贴壁石落地，转入平原散布。
 				_kind[i] = 0
 				_floor_side[i] = _wall_side[i]
-				_floor_t[i] = _rng.randf_range(0.34, 0.98)
+				_floor_t[i] = _rng.randf_range(0.0, 0.98)
+				_floor_plain[i] = 1
 				xf.origin = _valley.sample_floor(xf.origin.z, _floor_side[i], _floor_t[i])
 				xf.origin.y = 0.4
 		if _kind[i] == 0 and _valley:
 			# 谷道/平原都用实际边界定位，避免谷底石落进山体或山后悬空。
+			var plain_now: bool = not _valley.has_wall_at(xf.origin.z)
+			if plain_now and _floor_plain[i] == 0:
+				# 进入平原后改回全宽均匀散布，不再保留谷道中间的空带。
+				_floor_t[i] = _rng.randf_range(0.0, 0.98)
+				_floor_plain[i] = 1
 			var floor_pos: Vector3 = _valley.sample_floor(
 				xf.origin.z, _floor_side[i], _floor_t[i])
 			xf.origin.x = floor_pos.x
@@ -159,14 +167,14 @@ func _scatter(i: int, initial: bool) -> void:
 	var xf: Transform3D
 	var s: float
 
-	# 75% 的石头围绕一个簇中心，剩下 25% 保持松散分布。
-	var clustered := initial and _rng.randf() < 0.75
+	# 山段内 75% 围绕簇中心；平原完全不聚簇，保证均匀。
+	var wall_available: bool = _valley and _valley.has_wall_at(z)
+	var clustered := initial and wall_available and _rng.randf() < 0.75
 	var cluster := _rng.randi_range(0, cluster_count - 1) if clustered else -1
 	if cluster >= 0:
 		z = _cluster_z[cluster] + _rng.randf_range(-cluster_spread, cluster_spread)
 		side = _cluster_side[cluster]
-
-	var wall_available: bool = _valley and _valley.has_wall_at(z)
+		wall_available = _valley and _valley.has_wall_at(z)
 	if wall_available and _rng.randf() < wall_ratio:
 		# 贴壁：t 靠近 0 的低处，位置由山壁高度场精确给出，并往山体里嵌一点。
 		var t := (_cluster_t[cluster] + _rng.randf_range(-0.04, 0.06)) if cluster >= 0 else _rng.randf_range(0.03, 0.36)
@@ -183,8 +191,8 @@ func _scatter(i: int, initial: bool) -> void:
 	else:
 		var landmark := _rng.randf() < 0.08
 		var large := landmark or _rng.randf() < 0.22
-		var x_norm := (_cluster_x[cluster] + _rng.randf_range(-0.06, 0.06)) if cluster >= 0 else _rng.randf_range(0.34, 0.98)
-		x_norm = clampf(x_norm, 0.3, 0.99)
+		var x_norm := (_cluster_x[cluster] + _rng.randf_range(-0.06, 0.06)) if cluster >= 0 else _rng.randf_range(0.0 if not wall_available else 0.28, 0.98)
+		x_norm = clampf(x_norm, 0.0, 0.99)
 		var floor_pos: Vector3 = _valley.sample_floor(z, side, x_norm) if _valley else Vector3(side * valley_half_width * x_norm, 0.0, z)
 		var y := 0.3 if large else 0.4
 		s = _rng.randf_range(12.0, 22.0) if landmark else (_rng.randf_range(6.0, 13.0) if large else _rng.randf_range(2.0, 6.5))
@@ -194,6 +202,7 @@ func _scatter(i: int, initial: bool) -> void:
 		_kind[i] = 0
 		_floor_side[i] = side
 		_floor_t[i] = x_norm
+		_floor_plain[i] = 1 if not wall_available else 0
 
 	_mm.set_instance_transform(i, xf)
 	_mm.set_instance_color(i, PALETTE[_rng.randi_range(0, PALETTE.size() - 1)])

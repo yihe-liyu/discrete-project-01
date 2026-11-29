@@ -10,6 +10,9 @@ uniform vec3 sky_color : source_color = vec3(0.66, 0.76, 0.86);
 // 与 InfiniteValley 的 forward_speed 对齐：地面纹理向镜头流动
 uniform float scroll_speed = 80.0;
 uniform float brightness = 1.0;
+// 远处地面淡入地平线色，避免平原尽头出现一条硬边。
+uniform float horizon_fade_start = 12000.0;
+uniform float horizon_fade_end = 40000.0;
 
 varying vec3 v_world;
 
@@ -60,6 +63,9 @@ void fragment() {
 
 	float atmo = atmosphere_factor(length(VERTEX));
 	ALBEDO = mix(col * brightness, stage04_atmosphere_color, atmo);
+	// 远处地面渐隐，透出真实天空，消除地平线硬边。
+	float horizon = smoothstep(horizon_fade_start, horizon_fade_end, length(VERTEX));
+	ALPHA = 1.0 - horizon;
 	EMISSION = mix(col * 0.12 * brightness, stage04_atmosphere_color * 0.04, atmo);
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.1;

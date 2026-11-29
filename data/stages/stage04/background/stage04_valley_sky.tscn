@@ -1,154 +1,96 @@
-[gd_scene load_steps=18 format=3]
-
-
+[gd_scene format=3 uid="uid://cj6kkqpketmvv"]
 
 [ext_resource type="PackedScene" path="res://scenes/background/background_base.tscn" id="1_base"]
-
-[ext_resource type="Resource" path="res://data/stages/stage04/background/stage04_env.tres" id="2_env"]
-
-[ext_resource type="Script" path="res://scripts/background/infinite_valley.gd" id="3_valley"]
-
-[ext_resource type="Script" path="res://data/stages/stage04/background/stage04_decor.gd" id="4_decor"]
-[ext_resource type="PackedScene" path="res://data/stages/stage04/background/stage04_fog.tscn" id="12_fog"]
-
-[ext_resource type="Shader" path="res://gdshader/stage04_sky_dome.gdshader" id="6_sky"]
-
-[ext_resource type="Shader" path="res://gdshader/stage04_ground.gdshader" id="8_ground"]
-
-[ext_resource type="Script" path="res://data/stages/stage04/background/stage04_stones.gd" id="9_stones"]
-
-
-
-[sub_resource type="SphereMesh" id="SkyDomeMesh"]
-radius = 4000.0
-height = 4000.0
-radial_segments = 64
-rings = 24
-
-
-
-
-
-
+[ext_resource type="Resource" uid="uid://eht8oaomqxst" path="res://data/stages/stage04/background/stage04_env.tres" id="2_env"]
+[ext_resource type="Script" uid="uid://07bup3oevk77" path="res://scripts/background/infinite_valley.gd" id="3_valley"]
+[ext_resource type="Script" uid="uid://dce3s4ccte103" path="res://data/stages/stage04/background/stage04_decor.gd" id="4_decor"]
+[ext_resource type="Shader" uid="uid://cqvi35g11fea7" path="res://gdshader/stage04_sky_dome.gdshader" id="6_sky"]
+[ext_resource type="Shader" uid="uid://rnhccbqw2w7e" path="res://gdshader/stage04_ground.gdshader" id="8_ground"]
+[ext_resource type="Script" uid="uid://dtmx424gd173y" path="res://data/stages/stage04/background/stage04_stones.gd" id="9_stones"]
+[ext_resource type="PackedScene" uid="uid://jyl2meuhkwkp" path="res://data/stages/stage04/background/stage04_fog.tscn" id="12_fog"]
 
 [sub_resource type="ShaderMaterial" id="SkyDomeMat"]
+render_priority = 0
 shader = ExtResource("6_sky")
+shader_parameter/sky_top = Color(0.16, 0.2, 0.38, 1)
+shader_parameter/sky_horizon = Color(0.98, 0.58, 0.35, 1)
+shader_parameter/tint_a = Color(0.94, 0.48, 0.44, 1)
+shader_parameter/tint_b = Color(0.48, 0.32, 0.62, 1)
+shader_parameter/tint_c = Color(1, 0.72, 0.34, 1)
+shader_parameter/iridescence = 0.42
+shader_parameter/sun_direction = Vector3(0, 0.12, -1)
+shader_parameter/sun_color = Color(1, 0.52, 0.2, 1)
+shader_parameter/sun_glow = 0.55
 shader_parameter/dusk_gradient_start = 0.12
 shader_parameter/dusk_gradient_end = 0.82
 shader_parameter/dusk_band_center = 0.3
 shader_parameter/dusk_band_width = 0.24
 shader_parameter/color_layer_strength = 0.48
 shader_parameter/color_layer_scale = 3.2
+shader_parameter/color_layer_bottom = 0.02
+shader_parameter/color_layer_top = 0.98
+shader_parameter/color_layer_edge = 0.12
 
-
-
-
-
-
-
-
-
-
-
-
-
-[sub_resource type="PlaneMesh" id="GroundMesh"]
-size = Vector2(2200, 8000)
-
+[sub_resource type="SphereMesh" id="SkyDomeMesh"]
+radius = 4000.0
+height = 4000.0
+rings = 24
 
 [sub_resource type="ShaderMaterial" id="GroundMat"]
+render_priority = -1
 shader = ExtResource("8_ground")
+shader_parameter/deep_color = Color(0.13, 0.21, 0.23, 1)
+shader_parameter/stone_color = Color(0.3, 0.42, 0.43, 1)
+shader_parameter/sky_color = Color(0.66, 0.76, 0.86, 1)
+shader_parameter/scroll_speed = 80.0
+shader_parameter/brightness = 1.0
 
+[sub_resource type="PlaneMesh" id="GroundMesh"]
+size = Vector2(200000, 200000)
 
-
-
-
-
-[node name="Stage04ValleySky" instance=ExtResource("1_base")]
+[node name="Stage04ValleySky" unique_id=1617251074 instance=ExtResource("1_base")]
 env_preset = ExtResource("2_env")
 override_camera_home = true
-camera_home_position = Vector3(0, 210, 25)
-camera_home_rotation_degrees = Vector3(-12, 0, 0)
+camera_home_position = Vector3(0, 100, 0)
+camera_home_rotation_degrees = Vector3(-90, 0, 0)
 camera_home_fov = 62.0
 
-
-
-
-
-
-
-[node name="SkyDome" type="MeshInstance3D" parent="."]
-mesh = SubResource("SkyDomeMesh")
+[node name="SkyDome" type="MeshInstance3D" parent="." index="2" unique_id=549790012]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.9575195, 0, -0.331604)
 material_override = SubResource("SkyDomeMat")
-extra_cull_margin = 4000.0
 cast_shadow = 0
+extra_cull_margin = 4000.0
+mesh = SubResource("SkyDomeMesh")
 
-
-
-
-
-
-
-[node name="Ground" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0, -3000)
-mesh = SubResource("GroundMesh")
+[node name="Ground" type="MeshInstance3D" parent="." index="3" unique_id=1569654680]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -50000)
 material_override = SubResource("GroundMat")
+mesh = SubResource("GroundMesh")
 
-
-[node name="Valley" type="Node3D" parent="."]
+[node name="Valley" type="Node3D" parent="." index="4" unique_id=1683868979]
 script = ExtResource("3_valley")
-chunk_length = 1200.0
-chunk_count = 4
-width = 850.0
 valley_half_width = 110.0
 wall_height = 900.0
-z_segments = 96
-noise_seed = 41
-noise_frequency = 0.008
-forward_speed = 80.0
-camera_z = 30.0
 build_floor = false
 build_forest = false
 continuous_walls = true
-continuous_length = 40000.0
-base_color = Color(0.12, 0.2, 0.2, 1)
-peak_color = Color(0.42, 0.55, 0.56, 1)
 
-
-
-
-
-
-
-
-
-[node name="Sun" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-38, -28, 0)
+[node name="Sun" type="DirectionalLight3D" parent="." index="5" unique_id=77474095]
+transform = Transform3D(0.88294756, 0.2890356, -0.36994866, 0, 0.7880108, 0.6156615, 0.46947157, -0.5435968, 0.6957722, 0, 0, 0)
 light_color = Color(0.78, 0.86, 0.95, 1)
 light_energy = 1.7
 light_specular = 0.0
-shadow_enabled = false
 
-
-
-
-
-
-
-
-[node name="FillLight" type="DirectionalLight3D" parent="."]
-rotation_degrees = Vector3(-20, 145, 0)
+[node name="FillLight" type="DirectionalLight3D" parent="." index="6" unique_id=1841935179]
+transform = Transform3D(-0.81915206, -0.1961747, 0.53898555, 0, 0.9396926, 0.34202012, -0.57357645, 0.28016648, -0.76975113, 0, 0, 0)
 light_color = Color(0.62, 0.78, 0.96, 1)
 light_energy = 0.35
 light_specular = 0.0
-shadow_enabled = false
 
-
-
-[node name="Stones" type="Node3D" parent="."]
+[node name="Stones" type="Node3D" parent="." index="7" unique_id=1717152282]
 script = ExtResource("9_stones")
 
-[node name="BlackFog" parent="." instance=ExtResource("12_fog")]
+[node name="BlackFog" parent="." index="8" unique_id=882778724 instance=ExtResource("12_fog")]
 
-[node name="Decor" type="Node" parent="."]
+[node name="Decor" type="Node" parent="." index="9" unique_id=1134811906]
 script = ExtResource("4_decor")
