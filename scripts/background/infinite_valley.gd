@@ -11,6 +11,8 @@ extends Node3D
 @export var wall_height: float = 560.0
 @export var z_segments: int = 96
 @export var noise_seed: int = 41
+## 每次实例化时用表现随机流重掷种子；关掉则固定 noise_seed，方便复现。
+@export var randomize_seed: bool = true
 @export var noise_frequency: float = 0.008
 @export var forward_speed: float = 80.0
 @export var camera_z: float = 30.0
@@ -44,19 +46,24 @@ var _width_noise_right: FastNoiseLite
 var _noise: FastNoiseLite
 var _material: ShaderMaterial
 var _z_step: float
+var _seed_value: int = 41
 
 
 func _ready() -> void:
+	var seed_value := noise_seed
+	if randomize_seed:
+		seed_value = int(RNG.fx_randf_range(1.0, 2147483000.0))
+	_seed_value = seed_value
 	_noise = FastNoiseLite.new()
-	_noise.seed = noise_seed
+	_noise.seed = seed_value
 	_noise.frequency = noise_frequency
 	_noise.fractal_octaves = 3
 	_width_noise_left = FastNoiseLite.new()
-	_width_noise_left.seed = noise_seed + 137
+	_width_noise_left.seed = seed_value + 137
 	_width_noise_left.frequency = noise_frequency
 	_width_noise_left.fractal_octaves = 3
 	_width_noise_right = FastNoiseLite.new()
-	_width_noise_right.seed = noise_seed + 911
+	_width_noise_right.seed = seed_value + 911
 	_width_noise_right.frequency = noise_frequency
 	_width_noise_right.fractal_octaves = 3
 	_z_step = chunk_length / z_segments
@@ -317,7 +324,7 @@ func _make_mesh(verts: PackedVector3Array, normals: PackedVector3Array,
 ## 生成山壁 triplanar 用的岩石噪声纹理（不依赖外部贴图）。
 func _make_rock_texture() -> NoiseTexture2D:
 	var noise := FastNoiseLite.new()
-	noise.seed = noise_seed + 977
+	noise.seed = _seed_value + 977
 	noise.frequency = 0.012
 	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
 	noise.fractal_octaves = 4
