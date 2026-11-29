@@ -4,7 +4,7 @@ var _stage_director: StageDirector
 ## 彩虹狙：七发同点低透明重叠，之后按发射角逐轮展开成七彩。
 const RAINBOW_COUNT := 7
 ## 中间固定空隙的半角。
-const CENTER_GAP_DEGREES := 5.0
+const CENTER_GAP_DEGREES := 6.0
 ## 单侧最大扇角；到顶后不再继续变宽。
 const MAX_FAN_DEGREES := 75.0
 ## 发射时透明度：开局叠白，随后逐轮恢复。
@@ -15,6 +15,11 @@ var _rainbow_volley: int = 0
 var _rainbow_specs: Array[SpawnSpec] = []
 ## 彩虹狙发射点；后续要改位置直接改这里。
 var origin: Vector2 = Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0)
+
+## 供 timeline / 外部调用：修改彩虹狙发射点。
+func set_origin(next_origin: Vector2) -> void:
+	origin = next_origin
+
 
 func start(p_ctx: StageContext, p_target: Node2D = null):
 	ctx = p_ctx
@@ -38,6 +43,11 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		ctx.stage.show_logo(标题纹理, Vector2(GameConfig.FIELD_CENTER_X, 250))
 	)
 
+	# 24 秒：改变彩虹狙发射点；位置之后在这里改。
+	timeline.at(24.0).do(func():
+		set_origin(Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0))
+	)
+
 	# 偶数狙：同一次发射、左右各 7 颗；左边向左侧展开，右边向右侧展开。
 	timeline.at(1.0).every(0.2).times(240).do(func():
 		var 发射方向 := Vector2.DOWN
@@ -51,6 +61,7 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 			spec.tint.a = 透明度
 		var 中心角 := deg_to_rad(CENTER_GAP_DEGREES)
 		var 单侧扇角 := deg_to_rad(MAX_FAN_DEGREES) * 进度
+		p_ctx.audio.play_sfx(AssetRegistry.sounds["kira"])
 		for side in [-1.0, 1.0]:
 			for i in RAINBOW_COUNT:
 				var t := float(i) / float(RAINBOW_COUNT - 1)
