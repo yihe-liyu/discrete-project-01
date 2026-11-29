@@ -1,10 +1,10 @@
 extends Node3D
 ## Stage04 谷底/山壁彩色石块散布：一个 MultiMesh，实例颜色区分。
 
-@export var count: int = 150
+@export var count: int = 200
 @export var valley_half_width: float = 110.0
 @export var z_near: float = 40.0
-@export var z_far: float = 3200.0
+@export var z_far: float = 5200.0
 ## 与 InfiniteValley.forward_speed 对齐
 @export var scroll_speed: float = 80.0
 ## 石头越过镜头多远后回收到远处
@@ -34,6 +34,8 @@ var _material: ShaderMaterial
 var _kind: PackedByteArray
 var _wall_side: PackedFloat32Array
 var _wall_t: PackedFloat32Array
+var _floor_side: PackedFloat32Array
+var _floor_t: PackedFloat32Array
 var _cluster_z: PackedFloat32Array
 var _cluster_x: PackedFloat32Array
 var _cluster_side: PackedFloat32Array
@@ -54,6 +56,8 @@ func _ready() -> void:
 	_kind.resize(count)
 	_wall_side.resize(count)
 	_wall_t.resize(count)
+	_floor_side.resize(count)
+	_floor_t.resize(count)
 	_cluster_z.resize(cluster_count)
 	_cluster_x.resize(cluster_count)
 	_cluster_side.resize(cluster_count)
@@ -125,9 +129,22 @@ func _process(delta: float) -> void:
 		var xf := _mm.get_instance_transform(i)
 		xf.origin.z += scroll_speed * delta
 		if _kind[i] == 1 and _valley:
-			var hit: Dictionary = _valley.sample_wall(xf.origin.z, _wall_side[i], _wall_t[i])
-			var embed := xf.basis.get_scale().x * wall_embed_ratio
-			xf.origin = hit["position"] - (hit["normal"] as Vector3) * embed
+			if _valley.has_wall_at(xf.origin.z):
+				var hit: Dictionary = _valley.sample_wall(xf.origin.z, _wall_side[i], _wall_t[i])
+				var embed := xf.basis.get_scale().x * wall_embed_ratio
+				xf.origin = hit["position"] - (hit["normal"] as Vector3) * embed
+			else:
+				# 山壁走完：贴壁石落地，转入平原散布。
+				_kind[i] = 0
+				_floor_side[i] = _wall_side[i]
+				_floor_t[i] = _rng.randf_range(0.34, 0.98)
+				xf.origin = _valley.sample_floor(xf.origin.z, _floor_side[i], _floor_t[i])
+				xf.origin.y = 0.4
+		if _kind[i] == 0 and _valley:
+			# 谷道/平原都用实际边界定位，避免谷底石落进山体或山后悬空。
+			var floor_pos: Vector3 = _valley.sample_floor(
+				xf.origin.z, _floor_side[i], _floor_t[i])
+			xf.origin.x = floor_pos.x
 		if xf.origin.z > recycle_z:
 			_scatter(i, false)
 		else:
@@ -149,7 +166,8 @@ func _scatter(i: int, initial: bool) -> void:
 		z = _cluster_z[cluster] + _rng.randf_range(-cluster_spread, cluster_spread)
 		side = _cluster_side[cluster]
 
-	if _valley and _rng.randf() < wall_ratio:
+	var wall_available: bool = _valley and _valley.has_wall_at(z)
+	if wall_available and _rng.randf() < wall_ratio:
 		# 贴壁：t 靠近 0 的低处，位置由山壁高度场精确给出，并往山体里嵌一点。
 		var t := (_cluster_t[cluster] + _rng.randf_range(-0.04, 0.06)) if cluster >= 0 else _rng.randf_range(0.03, 0.36)
 		t = clampf(t, 0.015, 0.42)
@@ -167,13 +185,15 @@ func _scatter(i: int, initial: bool) -> void:
 		var large := landmark or _rng.randf() < 0.22
 		var x_norm := (_cluster_x[cluster] + _rng.randf_range(-0.06, 0.06)) if cluster >= 0 else _rng.randf_range(0.34, 0.98)
 		x_norm = clampf(x_norm, 0.3, 0.99)
-		var x := side * valley_half_width * x_norm
+		var floor_pos: Vector3 = _valley.sample_floor(z, side, x_norm) if _valley else Vector3(side * valley_half_width * x_norm, 0.0, z)
 		var y := 0.3 if large else 0.4
 		s = _rng.randf_range(12.0, 22.0) if landmark else (_rng.randf_range(6.0, 13.0) if large else _rng.randf_range(2.0, 6.5))
 		var rot := Basis(Vector3.UP, _rng.randf_range(0.0, TAU))
 		rot = rot.scaled(Vector3(s, s * _rng.randf_range(0.6, 1.15), s))
-		xf = Transform3D(rot, Vector3(x, y, z))
+		xf = Transform3D(rot, Vector3(floor_pos.x, y, z))
 		_kind[i] = 0
+		_floor_side[i] = side
+		_floor_t[i] = x_norm
 
 	_mm.set_instance_transform(i, xf)
 	_mm.set_instance_color(i, PALETTE[_rng.randi_range(0, PALETTE.size() - 1)])

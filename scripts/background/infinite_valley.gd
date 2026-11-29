@@ -31,6 +31,8 @@ extends Node3D
 @export var continuous_length: float = 40000.0
 ## 连续山壁近端起始 z（放在镜头后方，保证画面里始终有墙）。
 @export var continuous_start_z: float = 2000.0
+## 山壁结束后，平原上彩石的散布半宽。
+@export var plain_half_width: float = 700.0
 
 const SIDE_T := [0.0, 0.18, 0.38, 0.62, 0.82, 1.0]
 const LEFT_H := [0.0, 0.14, 0.34, 0.6, 0.84, 1.0]
@@ -346,6 +348,32 @@ func _make_rock_texture() -> NoiseTexture2D:
 
 ## 采山壁表面：z 世界坐标、side ±1、t 0..1（0=谷底内缘，1=外侧山顶）。
 ## 石头放置必须走这里，不能再随机 y。
+## 连续山壁当前覆盖的世界 Z 区间；山壁结束后 z < wall_end 就是平原。
+func wall_end_world_z() -> float:
+	if not continuous_walls or _wall_root == null:
+		return -INF
+	return _wall_root.position.z + continuous_start_z - continuous_length
+
+
+## 这个 z 处是否还有山壁可贴。
+func has_wall_at(z_world: float) -> bool:
+	if not continuous_walls:
+		return true
+	return z_world >= wall_end_world_z()
+
+
+## 谷底/平原上的横向落点。t ∈ [0,1] 是相对该侧可用地面的比例。
+func sample_floor(z_world: float, side: float, t: float) -> Vector3:
+	var local_z := z_world - (_wall_root.position.z if _wall_root else 0.0)
+	var tc := clampf(t, 0.0, 0.98)
+	if continuous_walls and _wall_root and z_world < wall_end_world_z():
+		# 山壁走完后是平原：不再挤在旧谷道里，向两侧展开。
+		return Vector3(side * plain_half_width * tc, 0.0, z_world)
+	var center := _center_at(local_z)
+	var half := _half_width_at(local_z, side)
+	return Vector3(center + side * half * tc, 0.0, z_world)
+
+
 func sample_wall(z_world: float, side: float, t: float) -> Dictionary:
 	var tc := clampf(t, 0.0, 1.0)
 	var profile: Array = LEFT_H if side < 0.0 else RIGHT_H
