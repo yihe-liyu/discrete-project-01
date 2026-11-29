@@ -3,6 +3,10 @@ extends CoroutineScript
 var _stage_director: StageDirector
 ## 彩虹狙：七发同点低透明重叠，之后按发射角逐轮展开成七彩。
 const RAINBOW_COUNT := 7
+## 中间固定空隙的半角。
+const CENTER_GAP_DEGREES := 1.0
+## 单侧最大扇角；到顶后不再继续变宽。
+const MAX_FAN_DEGREES := 28.0
 ## 当前是第几轮彩虹狙；用来逐轮增大发射角间隔。
 var _rainbow_volley: int = 0
 var _rainbow_specs: Array[SpawnSpec] = []
@@ -41,7 +45,7 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		for side in [-1.0, 1.0]:
 			for i in RAINBOW_COUNT:
 				# 从第 1 个角间隔开始，避免 0° 那颗压在正中，中间留空。
-				var 方向 := 发射方向.rotated(side * float(i + 1) * 角间隔)
+				var 方向 := 发射方向.rotated(side * float(i + 3) * 角间隔)
 				ctx.bullets.shoot(_rainbow_specs[i], origin, 方向)
 		_rainbow_volley += 1
 		AudioManager.play_sfx(AssetRegistry.sounds["shoot"])
