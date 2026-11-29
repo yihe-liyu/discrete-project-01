@@ -31,6 +31,8 @@ extends CoroutineScript
 @export_group("黄昏上升/下降")
 ## 道中开始时天空颜色分界线在高位，随后下降到下方终值。
 @export var dusk_descent_enabled: bool = true
+## 道中开始后先保持高位多少秒，再开始下降。
+@export_range(0.0, 600.0, 1.0) var dusk_descent_delay: float = 0.0
 @export_range(1.0, 600.0, 1.0) var dusk_descent_duration: float = 120.0
 ## 高位起点：屏幕纵向 0=地平线，1=顶部。
 @export_range(0.0, 1.0, 0.01) var dusk_high_gradient_start: float = 0.28
@@ -94,7 +96,9 @@ func _tick(_ctx: StageContext) -> Variant:
 	if not _dusk_active:
 		return true
 	_dusk_elapsed += dt
-	var t := clampf(_dusk_elapsed / dusk_descent_duration, 0.0, 1.0)
+	if _dusk_elapsed < dusk_descent_delay:
+		return true
+	var t := clampf((_dusk_elapsed - dusk_descent_delay) / dusk_descent_duration, 0.0, 1.0)
 	var eased := t * t * (3.0 - 2.0 * t)
 	_apply_dusk_values(
 		lerpf(dusk_high_gradient_start, dusk_gradient_start, eased),
