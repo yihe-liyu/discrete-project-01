@@ -1,8 +1,9 @@
 extends CoroutineScript
 
 var _stage_director: StageDirector
-## 偶数狙：一次两发、围绕自机方向的偶数扇形；复用同一弹型。
-var _even_sniper_spec: SpawnSpec
+## 彩虹狙：七发同点低透明重叠，之后用不同横向加速度拉开成七彩。
+const RAINBOW_COUNT := 7
+var _rainbow_specs: Array[SpawnSpec] = []
 
 func start(p_ctx: StageContext, p_target: Node2D = null):
 	ctx = p_ctx
@@ -10,8 +11,11 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 
 	_stage_director = StageDirector.new(ctx)
 
-	_even_sniper_spec = SpawnSpec.new().enemy().blend(true).tex("米弹") \
-		.color(Color(0.95, 0.72, 0.8)).speed(230.0)
+	for i in RAINBOW_COUNT:
+		var rainbow_color := Color.from_hsv(float(i) / float(RAINBOW_COUNT), 0.85, 1.0, 0.18)
+		_rainbow_specs.append(
+			SpawnSpec.new().enemy().blend(true).tex("小玉")
+				.color(rainbow_color).speed(230.0))
 
 	var timeline: Timeline = start_timeline()
 	var 标题纹理: Texture2D = preload("res://assets/Textures/front/logo/logo4.png")
@@ -23,16 +27,20 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		ctx.stage.show_logo(标题纹理, Vector2(GameConfig.FIELD_CENTER_X, 250))
 	)
 
-	# 偶数狙：不生成敌人，从屏幕上方固定点一次两发，朝自机方向做偶数小扇形。
-	timeline.at(12.0).every(0.75).times(12).do(func():
+	# 彩虹狙：七发同点、低透明；之后不同横向加速度把七彩慢慢拉开。
+	timeline.at(1.0).every(0.2).times(120).do(func():
 		var origin := Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0)
 		var 发射方向 := Vector2.DOWN
 		var 自机 := ctx.player.get_player()
 		if is_instance_valid(自机):
 			发射方向 = (自机.global_position - origin).normalized()
-		ctx.bullets.shoot_spread(
-			_even_sniper_spec, 2, deg_to_rad(10.0), 发射方向, origin,
-			AssetRegistry.sounds["shoot"])
+		var 横向 := 发射方向.orthogonal()
+		for i in RAINBOW_COUNT:
+			var 偏移 := float(i - 3)
+			_rainbow_specs[i].with_behavior(
+				BulletBehaviors.accel(横向 * 偏移 * 48.0))
+			ctx.bullets.shoot(_rainbow_specs[i], origin, 发射方向)
+		AudioManager.play_sfx(AssetRegistry.sounds["shoot"])
 	)
 
 	super.start(ctx, target)
