@@ -46,29 +46,23 @@ extends CoroutineScript
 @export_range(0.0, 0.6, 0.01) var dusk_color_layer_strength: float = 0.6
 @export_range(0.5, 8.0, 0.1) var dusk_color_layer_scale: float = 3.2
 
-@export_group("相机时间线（示例）")
-## 打开后按下面三个时刻触发相机动作；关掉则镜头完全静止。
-@export var camera_cues_enabled: bool = true
-## 第 1 段：道中开始后多少秒轻轻抬头。
-@export var camera_lift_time: float = 18.0
-@export var camera_lift_distance: float = 28.0
-@export var camera_lift_duration: float = 8.0
-## 第 2 段：多少秒后把 FOV 稍微拉远。
-@export var camera_fov_time: float = 55.0
-@export var camera_fov_target: float = 66.0
-@export var camera_fov_duration: float = 8.0
-## 第 3 段：多少秒后回正镜头旋转。
-@export var camera_recenter_time: float = 95.0
-@export var camera_recenter_duration: float = 10.0
-
 var _dusk_elapsed: float = 0.0
 var _dusk_active: bool = false
 var _camera_timeline: Timeline
+var _speed_current: float = 80.0
+var _speed_from: float = 80.0
+var _speed_target: float = 80.0
+var _speed_elapsed: float = 0.0
+var _speed_duration: float = 0.0
 
 
 func _on_start() -> void:
 	if ctx == null or ctx.background == null:
 		return
+	_speed_current = forward_speed
+	_speed_from = forward_speed
+	_speed_target = forward_speed
+	_speed_duration = 0.0
 	_apply_motion()
 	apply_brightness()
 	apply_atmosphere()
@@ -84,6 +78,7 @@ func _on_start() -> void:
 
 func _tick(_ctx: StageContext) -> Variant:
 	var dt := get_dt()
+	_update_forward_speed(dt)
 	if _camera_timeline:
 		_camera_timeline.tick(dt)
 
@@ -109,33 +104,78 @@ func _tick(_ctx: StageContext) -> Variant:
 	return true
 
 
+## 平滑改变统一前进速度；duration <= 0 时立即生效。
+## 时间线里这样用：_camera_timeline.at(60).do(func(): tween_forward_speed(140, 8))
+func tween_forward_speed(target_speed: float, duration: float) -> void:
+	_speed_from = _speed_current
+	_speed_target = target_speed
+	_speed_elapsed = 0.0
+	_speed_duration = maxf(duration, 0.0)
+	if _speed_duration <= 0.0:
+		_speed_current = target_speed
+		_apply_forward_speed(target_speed)
+
+
+func _update_forward_speed(dt: float) -> void:
+	if _speed_duration <= 0.0:
+		return
+	_speed_elapsed += dt
+	var t := clampf(_speed_elapsed / _speed_duration, 0.0, 1.0)
+	var eased := t * t * (3.0 - 2.0 * t)
+	_speed_current = lerpf(_speed_from, _speed_target, eased)
+	_apply_forward_speed(_speed_current)
+	if t >= 1.0:
+		_speed_duration = 0.0
+
+
+func _apply_forward_speed(value: float) -> void:
+	var valley := ctx.background.get_node_or_null("Valley")
+	if valley:
+		valley.forward_speed = value
+	var stones := ctx.background.get_node_or_null("Stones")
+	if stones:
+		stones.scroll_speed = value
+	var ground := ctx.background.get_node_or_null("Ground") as MeshInstance3D
+	if ground and ground.material_override is ShaderMaterial:
+		(ground.material_override as ShaderMaterial).set_shader_parameter("scroll_speed", value)
+
+
 ## 相机时间线基础：想加新的时刻，直接在这里继续 .at(秒).do(...)。
 func _build_camera_timeline() -> void:
-	if not camera_cues_enabled:
-		return
 	_camera_timeline = start_timeline()
 
-	# 18s：轻抬头，避免和山谷前进方向叠加。
-	_camera_timeline.at(camera_lift_time).do(func():
-		ctx.background.move_camera_by(
-			Vector3(0, camera_lift_distance, 0), camera_lift_duration,
+	_camera_timeline.at(8).do(func():
+		ctx.background.rotate_camera_by(
+			Vector3(deg_to_rad(60), 0, 0), 6,
 			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 	)
 
-	# 55s：FOV 稍微拉远。
-	_camera_timeline.at(camera_fov_time).do(func():
-		ctx.background.tween_camera_fov(camera_fov_target, camera_fov_duration)
+	_camera_timeline.at(24).do(func():
+		ctx.background.rotate_camera_by(
+			Vector3(deg_to_rad(15), deg_to_rad(10), 0), 4,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
+		ctx.background.move_camera_by(
+			Vector3(50, 0, 0), 4,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 	)
 
-	# 95s：回正旋转（当前初始为 -12°，这里回 0°）。
-	_camera_timeline.at(camera_recenter_time).do(func():
-		ctx.background.tween_camera_rotation(Vector3.ZERO, camera_recenter_duration)
+	_camera_timeline.at(30).do(func():
+		ctx.background.rotate_camera_by(
+			Vector3(deg_to_rad(15), deg_to_rad(-20), 0), 4,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
+		ctx.background.move_camera_by(
+			Vector3(-100, 0, 0), 4,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
 	)
 
-	# 模板：更多事件照这个格式加。
-	# _camera_timeline.at(120.0).do(func():
-	#     ctx.background.move_camera_by(Vector3(0, -20, 0), 6.0)
-	# )
+	_camera_timeline.at(38).do(func():
+		ctx.background.rotate_camera_by(
+			Vector3(deg_to_rad(-10), deg_to_rad(10), 0), 6,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
+		ctx.background.move_camera_by(
+			Vector3(50, 0, 0), 6,
+			Tween.EASE_IN_OUT, Tween.TRANS_CUBIC)
+	)
 
 
 ## 统一大气透视入口：颜色会按比例受天空 horizon/tint 影响。
@@ -185,14 +225,7 @@ func _apply_motion() -> void:
 	var valley := ctx.background.get_node_or_null("Valley")
 	if valley and valley.has_method("configure_motion"):
 		valley.configure_motion(forward_speed, run_duration_seconds, continuous_length_margin)
-
-	var stones := ctx.background.get_node_or_null("Stones")
-	if stones:
-		stones.scroll_speed = forward_speed
-
-	var ground := ctx.background.get_node_or_null("Ground") as MeshInstance3D
-	if ground and ground.material_override is ShaderMaterial:
-		(ground.material_override as ShaderMaterial).set_shader_parameter("scroll_speed", forward_speed)
+	_apply_forward_speed(forward_speed)
 
 
 ## 方便运行时/Inspector 调分界线，不需要手动改 shader 参数名。
