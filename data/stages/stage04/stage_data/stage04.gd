@@ -13,6 +13,8 @@ const RAINBOW_ALPHA_END := 1.0
 ## 当前是第几轮彩虹狙；用来逐轮增大发射角间隔。
 var _rainbow_volley: int = 0
 var _rainbow_specs: Array[SpawnSpec] = []
+## 彩虹狙发射点；后续要改位置直接改这里。
+var origin: Vector2 = Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0)
 
 func start(p_ctx: StageContext, p_target: Node2D = null):
 	ctx = p_ctx
@@ -37,8 +39,7 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 	)
 
 	# 偶数狙：同一次发射、左右各 7 颗；左边向左侧展开，右边向右侧展开。
-	timeline.at(1.0).every(0.2).times(120).do(func():
-		var origin := Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 8.0)
+	timeline.at(1.0).every(0.2).times(240).do(func():
 		var 发射方向 := Vector2.DOWN
 		var 自机 := ctx.player.get_player()
 		if is_instance_valid(自机):
@@ -56,7 +57,6 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 				var 方向 := 发射方向.rotated(side * (中心角 + 单侧扇角 * t))
 				ctx.bullets.shoot(_rainbow_specs[i], origin, 方向)
 		_rainbow_volley += 1
-		AudioManager.play_sfx(AssetRegistry.sounds["shoot"])
 	)
 
 	super.start(ctx, target)
