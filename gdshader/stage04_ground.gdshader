@@ -52,9 +52,9 @@ void fragment() {
 	float grazing = pow(1.0 - clamp(abs(view_dir.y), 0.0, 1.0), 2.0);
 	col = mix(col, sky_color, grazing * 0.28);
 
-	// 少量矿物斑点，近处可见、远处被雾吃掉
-	float fleck = step(0.88, noise(p * 0.65 + 11.0));
-	col += vec3(0.035, 0.05, 0.06) * fleck;
+	// 少量矿物斑点：用低频 fbm 而不是 step(值噪声)，避免规则网格点。
+	float fleck = smoothstep(0.86, 0.98, fbm(p * 0.38 + 11.0));
+	col += vec3(0.025, 0.035, 0.045) * fleck;
 
 	// 地面不吃泛红大气，保持石面自身颜色。
 	ALBEDO = col * brightness;
