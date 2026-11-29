@@ -4,9 +4,12 @@ var _stage_director: StageDirector
 ## 彩虹狙：七发同点低透明重叠，之后按发射角逐轮展开成七彩。
 const RAINBOW_COUNT := 7
 ## 中间固定空隙的半角。
-const CENTER_GAP_DEGREES := 15.0
+const CENTER_GAP_DEGREES := 5.0
 ## 单侧最大扇角；到顶后不再继续变宽。
-const MAX_FAN_DEGREES := 28.0
+const MAX_FAN_DEGREES := 75.0
+## 发射时透明度：开局叠白，随后逐轮恢复。
+const RAINBOW_ALPHA_START := 0.18
+const RAINBOW_ALPHA_END := 1.0
 ## 当前是第几轮彩虹狙；用来逐轮增大发射角间隔。
 var _rainbow_volley: int = 0
 var _rainbow_specs: Array[SpawnSpec] = []
@@ -41,6 +44,10 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		if is_instance_valid(自机):
 			发射方向 = (自机.global_position - origin).normalized()
 		var 进度 := clampf(float(_rainbow_volley) / 40.0, 0.0, 1.0)
+		# 只改发射时的 tint alpha，不碰弹道/角度逻辑。
+		var 透明度 := lerpf(RAINBOW_ALPHA_START, RAINBOW_ALPHA_END, 进度)
+		for spec in _rainbow_specs:
+			spec.tint.a = 透明度
 		var 中心角 := deg_to_rad(CENTER_GAP_DEGREES)
 		var 单侧扇角 := deg_to_rad(MAX_FAN_DEGREES) * 进度
 		for side in [-1.0, 1.0]:
