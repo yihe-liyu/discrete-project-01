@@ -4,7 +4,7 @@ var _stage_director: StageDirector
 ## 彩虹狙：七发同点低透明重叠，之后按发射角逐轮展开成七彩。
 const RAINBOW_COUNT := 7
 ## 中间固定空隙的半角。
-const CENTER_GAP_DEGREES := 1.0
+const CENTER_GAP_DEGREES := 15.0
 ## 单侧最大扇角；到顶后不再继续变宽。
 const MAX_FAN_DEGREES := 28.0
 ## 当前是第几轮彩虹狙；用来逐轮增大发射角间隔。
@@ -41,11 +41,12 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		if is_instance_valid(自机):
 			发射方向 = (自机.global_position - origin).normalized()
 		var 进度 := clampf(float(_rainbow_volley) / 40.0, 0.0, 1.0)
-		var 角间隔 := deg_to_rad(lerpf(0.2, 10.0, 进度))
+		var 中心角 := deg_to_rad(CENTER_GAP_DEGREES)
+		var 单侧扇角 := deg_to_rad(MAX_FAN_DEGREES) * 进度
 		for side in [-1.0, 1.0]:
 			for i in RAINBOW_COUNT:
-				# 从第 1 个角间隔开始，避免 0° 那颗压在正中，中间留空。
-				var 方向 := 发射方向.rotated(side * float(i + 3) * 角间隔)
+				var t := float(i) / float(RAINBOW_COUNT - 1)
+				var 方向 := 发射方向.rotated(side * (中心角 + 单侧扇角 * t))
 				ctx.bullets.shoot(_rainbow_specs[i], origin, 方向)
 		_rainbow_volley += 1
 		AudioManager.play_sfx(AssetRegistry.sounds["shoot"])
