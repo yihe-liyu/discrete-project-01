@@ -49,6 +49,11 @@ static func anchor_drift(angle: float, speed: float, initial: float = 0.0,
 
 
 ## 持续旋转渲染朝向 + 沿 heading 加速。
+## 飞行 delay 秒后，把速度方向转 angle 弧度一次；每颗弹可传不同参数。
+static func turn_after(angle: float, delay: float = 0.0) -> BehaviorSpec:
+	return BehaviorSpec.new(&"turn_after", PackedFloat32Array([angle, delay]))
+
+
 static func spin_accel(spin: float, accel_px: float) -> BehaviorSpec:
 	return BehaviorSpec.new(&"spin_accel", PackedFloat32Array([spin, accel_px]))
 

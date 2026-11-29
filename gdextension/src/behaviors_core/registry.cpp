@@ -15,6 +15,7 @@ void register_spin_then_slow();
 void register_rain_stage();
 void register_sonar();
 void register_anchor_drift();
+void register_turn_after();
 
 void register_behaviors_core() {
 	register_linear();
@@ -30,6 +31,7 @@ void register_behaviors_core() {
 	register_rain_stage();
 	register_sonar();
 	register_anchor_drift();
+	register_turn_after();
 }
 
 } // namespace godot
