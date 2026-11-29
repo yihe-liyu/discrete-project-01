@@ -40,10 +40,10 @@ extends CoroutineScript
 @export_range(0.0, 1.0, 0.01) var dusk_gradient_start: float = 0.12
 @export_range(0.0, 1.0, 0.01) var dusk_gradient_end: float = 0.82
 ## 暖色彩带中心高度；调大 = 橙色带往上移。
-@export_range(0.0, 1.0, 0.01) var dusk_band_center: float = 0.30
+@export_range(0.0, 1.0, 0.01) var dusk_band_center: float = 0.70
 @export_range(0.01, 0.6, 0.01) var dusk_band_width: float = 0.24
 ## 类似记忆值水面的彩色流动层强度。
-@export_range(0.0, 0.6, 0.01) var dusk_color_layer_strength: float = 0.48
+@export_range(0.0, 0.6, 0.01) var dusk_color_layer_strength: float = 0.6
 @export_range(0.5, 8.0, 0.1) var dusk_color_layer_scale: float = 3.2
 
 var _dusk_elapsed: float = 0.0
