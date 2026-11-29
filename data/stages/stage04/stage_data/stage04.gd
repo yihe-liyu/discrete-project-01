@@ -4,9 +4,12 @@ var _stage_director: StageDirector
 
 var 发弹次数1: int = diff_pick([47, 94, 188, 376])
 var 发弹间隔1: float = diff_pick([1.6, 0.8, 0.4, 0.2])
-var 发弹次数2: int = diff_pick([15, 30, 60, 120])
-var 发弹间隔2: float = diff_pick([0.4, 0.2, 0.1, 0.05])
 
+var 发弹次数2: int = diff_pick([40, 80, 160, 200])
+var 发弹间隔2: float = diff_pick([0.2, 0.1, 0.05, 0.04])
+
+var 发射次数1: int = diff_pick([14, 14, 28, 28])
+var 发射个数1: int = diff_pick([4, 8, 8, 12])
 
 
 ## 彩虹狙：七发同点低透明重叠，之后按发射角逐轮展开成七彩。
@@ -24,6 +27,8 @@ const RAINBOW_ALPHA_START := 0.18
 const RAINBOW_ALPHA_END := 1.0
 ## 透明度从低到满恢复所需的秒数（按时间，不按发射轮数）。
 const RAINBOW_ALPHA_SECONDS := 8.0
+## 发射点离自机小于这个距离时，本轮偶数狙不发射。
+const RAINBOW_MIN_PLAYER_DISTANCE := 180.0
 ## 当前是第几轮彩虹狙；用来逐轮增大发射角间隔。
 var _rainbow_volley: int = 0
 var _rainbow_specs: Array[SpawnSpec] = []
@@ -89,7 +94,7 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		set_origin(Vector2(GameConfig.FIELD_CENTER_X + 140, GameConfig.FIELD_TOP + 200.0),
 			4)
 	)
-	timeline.at(24.0).every(发弹间隔2).times(发弹次数2).do(func():
+	timeline.at(22.0).every(发弹间隔2).times(发弹次数2).do(func():
 		var spec := SpawnSpec.new().enemy().blend(true).tex("米弹")\
 							 .speed(RNG.randi_range(200, 250)).color(Color.WHITE).grace(2)
 		spec.with_behavior(
@@ -99,9 +104,23 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 				RNG.randf_range(1.5, 3.5)))
 		ctx.bullets.shoot(spec, Vector2(RNG.randi_range(0, 128), 0), Vector2(0.5, 1).rotated(RNG.randf_range(-0.5, 0.5)))
 	)
+	for i in 发射次数1 * 2:
+		timeline.at(12.0 + i * 0.2).do(func():
+			var 发射方向 = Vector2.DOWN
+			var spec := SpawnSpec.new().enemy().blend(true)\
+				.tex("鳞弹").grace(2)\
+				.color(Color.from_hsv(float(i) / 发射次数1, 0.85, 1.0))
+			p_ctx.audio.play_sfx(AssetRegistry.sounds["shoot"])
+			发射方向 = 发射方向.rotated(发射次数1 / TAU * i * 3)
+			for j in diff_pick([1, 1, 2, 2]):
+				spec.speed((50 + i * diff_pick([10, 10, 5, 5])) * (j + 1))
+				ctx.bullets.shoot_spread(spec, 发射个数1, TAU, 发射方向,
+					Vector2(GameConfig.FIELD_LEFT, clamp(GameConfig.FIELD_BOTTOM - i * (896.0 / 发射次数1), GameConfig.FIELD_TOP, GameConfig.FIELD_BOTTOM)))
+				发射方向 = 发射方向.rotated(TAU / 发射次数1 / 2.0)
+		)
 
 	timeline.at(30.0).do(func():
-		MAX_FAN_DEGREES = 160
+		MAX_FAN_DEGREES = 0
 		set_origin(Vector2(GameConfig.FIELD_CENTER_X - 115, GameConfig.FIELD_TOP + 450.0),
 			4)
 	)
@@ -115,6 +134,20 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 				RNG.randf_range(1.5, 3.5)))
 		ctx.bullets.shoot(spec, Vector2(RNG.randi_range(714, 832), 0), Vector2(-0.5, 1).rotated(RNG.randf_range(-0.5, 0.5)))
 	)
+	for i in 发射次数1 * 2:
+		timeline.at(38.0 + i * 0.2).do(func():
+			var 发射方向 = Vector2.DOWN
+			var spec := SpawnSpec.new().enemy().blend(true)\
+				.tex("鳞弹").grace(2)\
+				.color(Color.from_hsv(float(i) / 发射次数1, 0.85, 1.0))
+			p_ctx.audio.play_sfx(AssetRegistry.sounds["shoot"])
+			发射方向 = 发射方向.rotated(发射次数1 / TAU * i * 3)
+			for j in diff_pick([1, 1, 2, 2]):
+				spec.speed((50 + i * diff_pick([10, 10, 5, 5])) * (j + 1))
+				ctx.bullets.shoot_spread(spec, 发射个数1, TAU, 发射方向,
+					Vector2(GameConfig.FIELD_RIGHT, clamp(GameConfig.FIELD_BOTTOM - i * (896.0 / 发射次数1), GameConfig.FIELD_TOP, GameConfig.FIELD_BOTTOM)))
+				发射方向 = 发射方向.rotated(TAU / 发射次数1 / 2.0)
+		)
 
 	timeline.at(38.0).do(func():
 		set_origin(Vector2(GameConfig.FIELD_CENTER_X, GameConfig.FIELD_TOP + 250.0),
@@ -132,6 +165,9 @@ func start(p_ctx: StageContext, p_target: Node2D = null):
 		var 发射方向 := Vector2.DOWN
 		var 自机 := ctx.player.get_player()
 		if is_instance_valid(自机):
+			# 发射点贴到自机身上时直接跳过这一轮，避免脸上生成弹幕。
+			if origin.distance_to(自机.global_position) < RAINBOW_MIN_PLAYER_DISTANCE:
+				return
 			发射方向 = (自机.global_position - origin).normalized()
 		var 进度 := clampf(_rainbow_alpha_time / RAINBOW_ALPHA_SECONDS, 0.0, 1.0)
 		# 只改发射时的 tint alpha，不碰弹道/角度逻辑。
