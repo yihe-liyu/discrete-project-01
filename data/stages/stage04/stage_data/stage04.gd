@@ -44,8 +44,10 @@ func _tick(p_ctx: StageContext) -> Variant:
 		if t >= 1.0:
 			_origin_duration = 0.0
 
-	_fan_degrees_current = move_toward(
-		_fan_degrees_current, MAX_FAN_DEGREES, FAN_DEGREES_PER_SECOND * dt)
+	# 第一次发射之前扇角保持 0，先让七颗完全叠在一起。
+	if _rainbow_volley > 0:
+		_fan_degrees_current = move_toward(
+			_fan_degrees_current, MAX_FAN_DEGREES, FAN_DEGREES_PER_SECOND * dt)
 	return super._tick(p_ctx)
 
 
