@@ -5,7 +5,7 @@ extends NavPage
 const GOLD_COLOR := Color(1.0, 0.85, 0.2)
 const LOCKED_TEXT := "？？？？？？？？？"
 ## 可视窗口固定行数：只显示完整行，不做像素级半行滚动。
-const VISIBLE_ROWS := 12
+const VISIBLE_ROWS := 11
 
 var _music_registry: MusicRegistry
 var _music_records: Array[MusicRecord]
@@ -49,6 +49,8 @@ func _ready() -> void:
 
 	# 重建左栏列表（不设最终颜色，留待 on_enter 的入场动画）
 	_rebuild_list()
+	# 布局完成前尺寸可能是 0；尺寸稳定后按真实整行数重算窗口。
+	_list_container.resized.connect(_on_list_resized)
 
 
 ## 入场动画：遮罩 + 标题 + 列表依次淡入
@@ -231,6 +233,11 @@ func _select(index: int) -> void:
 	_update_scroll_hint()
 
 # ═══ 固定窗口翻页 ═══
+
+func _on_list_resized() -> void:
+	if not is_node_ready():
+		return
+	_update_window(_nav_index)
 
 ## 只显示窗口内的完整行；选中项移动时整行换页，不产生半截行。
 ## 与符卡练习一致：按容器实际能容纳的整行数计算窗口，不靠像素滚动。
