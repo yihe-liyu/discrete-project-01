@@ -4,6 +4,8 @@ extends NavPage
 
 const GOLD_COLOR := Color(1.0, 0.85, 0.2)
 const LOCKED_TEXT := "？？？？？？？？？"
+## 可视窗口固定行数：只显示完整行，不做像素级半行滚动。
+const VISIBLE_ROWS := 12
 
 var _music_registry: MusicRegistry
 var _music_records: Array[MusicRecord]
@@ -20,6 +22,7 @@ var _playing_id: int = -1
 
 # 左栏每项的控件引用
 var _list_labels: Array[Label] = []
+var _window_start: int = 0
 @onready var _list_scroll: ScrollContainer = $"LeftPanel/LeftVBox/ListScroll"
 @onready var _scroll_hint: Label = $"LeftPanel/LeftVBox/ScrollHint"
 
@@ -66,7 +69,7 @@ func on_enter() -> void:
 
 	# 列表交错入场
 	_play_entrance()
-	_scroll_to_index(_nav_index)
+	_update_window(_nav_index)
 
 
 func _rebuild_list() -> void:
@@ -103,7 +106,7 @@ func _rebuild_list() -> void:
 			_nav_index = 0
 
 	_update_display(_nav_index)
-	_scroll_to_index(_nav_index)
+	_update_window(_nav_index)
 
 
 func _on_item_selected(index: int) -> void:
@@ -218,43 +221,39 @@ func _select(index: int) -> void:
 	if index < 0 or index >= _nav_items.size():
 		return
 
-	# 旧项停止脉冲
-	var prev := _nav_index
-	if prev >= 0 and prev < _nav_items.size():
-		_stop_pulse()
-
-	# 新项
+	_stop_pulse()
 	_nav_index = index
+	_update_window(index)
 	_start_pulse(_nav_items[index])
 
-	# 颜色全部交给 _update_list_colors 统一处理
 	_update_list_colors()
 	_update_display(index)
-	_scroll_to_index(index)
+	_update_scroll_hint()
 
+# ═══ 固定窗口翻页 ═══
 
-# ═══ 上下移页 ═══
-
-## 让选中项滚进可视窗口；布局完成后再滚，避免第一次算到旧坐标。
-func _scroll_to_index(index: int) -> void:
-	if index < 0 or index >= _list_labels.size():
+## 只显示窗口内的完整行；选中项移动时整行换页，不产生半截行。
+func _update_window(index: int) -> void:
+	var total := _list_labels.size()
+	if total <= 0:
 		return
-	call_deferred("_scroll_to_index_now", index)
+	var limit := mini(VISIBLE_ROWS, total)
+	if index < _window_start:
+		_window_start = index
+	elif index >= _window_start + limit:
+		_window_start = index - limit + 1
+	_window_start = clampi(_window_start, 0, maxi(total - limit, 0))
 
+	for i in total:
+		var label := _list_labels[i]
+		if is_instance_valid(label):
+			label.visible = i >= _window_start and i < _window_start + limit
 
-func _scroll_to_index_now(index: int) -> void:
-	if index < 0 or index >= _list_labels.size() or not is_instance_valid(_list_scroll):
-		return
-	var label := _list_labels[index]
-	if is_instance_valid(label):
-		_list_scroll.ensure_control_visible(label)
-		# 选中行尽量居中；到顶/底时让 ScrollContainer 自己夹住。
-		var target := int(label.position.y - (_list_scroll.size.y - label.size.y) * 0.5)
-		_list_scroll.scroll_vertical = maxi(target, 0)
+	if is_instance_valid(_list_scroll):
+		_list_scroll.scroll_vertical = 0
 	_update_scroll_hint()
 
 
-## 按滚动位置算当前可见区间，提示与符卡练习一致：▲ 起–止 / 总数 ▼。
 func _update_scroll_hint() -> void:
 	if not is_instance_valid(_scroll_hint):
 		return
@@ -262,27 +261,9 @@ func _update_scroll_hint() -> void:
 	if total <= 0:
 		_scroll_hint.text = ""
 		return
-
-	var first := _nav_index
-	var last := _nav_index
-	if is_instance_valid(_list_scroll) and _list_scroll.size.y > 0.0:
-		var top := float(_list_scroll.scroll_vertical)
-		var bottom := top + _list_scroll.size.y
-		var found := false
-		for i in _list_labels.size():
-			var label := _list_labels[i]
-			if not is_instance_valid(label):
-				continue
-			var y := label.position.y
-			if y + label.size.y > top and y < bottom:
-				if not found:
-					first = i
-					found = true
-				last = i
-		if not found:
-			first = _nav_index
-			last = _nav_index
-
+	var limit := mini(VISIBLE_ROWS, total)
+	var first := _window_start
+	var last := mini(first + limit - 1, total - 1)
 	var up := "▲" if first > 0 else "　"
 	var down := "▼" if last < total - 1 else "　"
 	_scroll_hint.text = "%s %02d–%02d / %02d %s" % [up, first + 1, last + 1, total, down]
