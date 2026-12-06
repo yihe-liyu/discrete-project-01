@@ -80,8 +80,24 @@ grow_vertical = 2
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxLeft")
 
-[node name="ListContainer" type="VBoxContainer" parent="LeftPanel" unique_id=1457657961]
+[node name="LeftVBox" type="VBoxContainer" parent="LeftPanel" unique_id=1457657961]
 layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ListScroll" type="ScrollContainer" parent="LeftPanel/LeftVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 3
+
+[node name="ListContainer" type="VBoxContainer" parent="LeftPanel/LeftVBox/ListScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="ScrollHint" type="Label" parent="LeftPanel/LeftVBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
 
 [node name="RightPanel" type="PanelContainer" parent="." unique_id=1980109066]
 layout_mode = 1
