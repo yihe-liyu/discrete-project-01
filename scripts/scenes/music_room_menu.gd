@@ -23,7 +23,7 @@ var _playing_id: int = -1
 # 左栏每项的控件引用
 var _list_labels: Array[Label] = []
 var _window_start: int = 0
-@onready var _list_scroll: ScrollContainer = $"LeftPanel/LeftVBox/ListScroll"
+@onready var _list_container: VBoxContainer = $"LeftPanel/LeftVBox/ListContainer"
 @onready var _scroll_hint: Label = $"LeftPanel/LeftVBox/ScrollHint"
 
 
@@ -69,11 +69,11 @@ func on_enter() -> void:
 
 	# 列表交错入场
 	_play_entrance()
-	_update_window(_nav_index)
+	call_deferred("_update_window", _nav_index)
 
 
 func _rebuild_list() -> void:
-	var list_container: VBoxContainer = $"LeftPanel/LeftVBox/ListScroll/ListContainer"
+	var list_container: VBoxContainer = _list_container
 	# 清空旧项
 	for child in list_container.get_children():
 		child.queue_free()
@@ -106,7 +106,7 @@ func _rebuild_list() -> void:
 			_nav_index = 0
 
 	_update_display(_nav_index)
-	_update_window(_nav_index)
+	call_deferred("_update_window", _nav_index)
 
 
 func _on_item_selected(index: int) -> void:
@@ -233,11 +233,32 @@ func _select(index: int) -> void:
 # ═══ 固定窗口翻页 ═══
 
 ## 只显示窗口内的完整行；选中项移动时整行换页，不产生半截行。
+## 与符卡练习一致：按容器实际能容纳的整行数计算窗口，不靠像素滚动。
+func _rows_visible() -> int:
+	if not is_instance_valid(_list_container) or _list_container.size.y <= 0.0:
+		return VISIBLE_ROWS
+	var pitch := _row_pitch()
+	if pitch <= 0.0:
+		return VISIBLE_ROWS
+	return maxi(1, int(floor(_list_container.size.y / pitch)))
+
+
+func _row_pitch() -> float:
+	var measure := Label.new()
+	measure.add_theme_font_size_override("font_size", 32)
+	measure.text = "0"
+	_list_container.add_child(measure)
+	var row_h: float = measure.get_combined_minimum_size().y
+	_list_container.remove_child(measure)
+	measure.free()
+	return row_h + float(_list_container.get_theme_constant("separation"))
+
+
 func _update_window(index: int) -> void:
 	var total := _list_labels.size()
 	if total <= 0:
 		return
-	var limit := mini(VISIBLE_ROWS, total)
+	var limit := mini(_rows_visible(), total)
 	if index < _window_start:
 		_window_start = index
 	elif index >= _window_start + limit:
@@ -249,8 +270,6 @@ func _update_window(index: int) -> void:
 		if is_instance_valid(label):
 			label.visible = i >= _window_start and i < _window_start + limit
 
-	if is_instance_valid(_list_scroll):
-		_list_scroll.scroll_vertical = 0
 	_update_scroll_hint()
 
 
@@ -261,12 +280,13 @@ func _update_scroll_hint() -> void:
 	if total <= 0:
 		_scroll_hint.text = ""
 		return
-	var limit := mini(VISIBLE_ROWS, total)
+	var limit := mini(_rows_visible(), total)
 	var first := _window_start
 	var last := mini(first + limit - 1, total - 1)
 	var up := "▲" if first > 0 else "　"
 	var down := "▼" if last < total - 1 else "　"
 	_scroll_hint.text = "%s %02d–%02d / %02d %s" % [up, first + 1, last + 1, total, down]
+
 
 
 # ═══ 输入处理（仅上下导航，R4：事件驱动） ═══

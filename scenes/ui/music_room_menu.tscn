@@ -84,14 +84,9 @@ theme_override_styles/panel = SubResource("StyleBoxLeft")
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="ListScroll" type="ScrollContainer" parent="LeftPanel/LeftVBox"]
+[node name="ListContainer" type="VBoxContainer" parent="LeftPanel/LeftVBox"]
 layout_mode = 2
 size_flags_vertical = 3
-horizontal_scroll_mode = 0
-vertical_scroll_mode = 3
-
-[node name="ListContainer" type="VBoxContainer" parent="LeftPanel/LeftVBox/ListScroll"]
-layout_mode = 2
 size_flags_horizontal = 3
 
 [node name="ScrollHint" type="Label" parent="LeftPanel/LeftVBox"]
