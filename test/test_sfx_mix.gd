@@ -304,6 +304,30 @@ func test_bgm_gap_pauses_then_switches():
 	AudioManager.stop_bgm(0.0)
 
 
+## gap 期间切换场景状态（比如回主菜单）不能把暂停的旧曲恢复播放。
+func test_bgm_gap_survives_state_resume():
+	await _reset_bgm()
+	var a := _silent_stream(20.0)
+	var b := _silent_stream(20.0)
+	AudioManager.play_bgm(a)
+	await get_tree().process_frame
+	var old_player := _active_bgm()
+	assert_not_null(old_player, "前提：第一首应在播")
+
+	AudioManager.play_bgm(b, 0.25)
+	await get_tree().process_frame
+	# 模拟 GameScene → MainMenu 的状态切换：旧实现会把 gap 中暂停的旧曲重新 resume。
+	AudioManager._on_game_state_changed(
+		GameManager.AppState.TRANSITIONING, GameManager.AppState.MENU)
+	await get_tree().process_frame
+	assert_true(old_player.stream_paused, "状态恢复不能解除 gap 的暂停")
+
+	await wait_seconds(0.35)
+	assert_false(_stream_is_playing(a), "gap 结束后旧曲应停止")
+	assert_true(_stream_is_playing(b), "gap 结束后目标曲应开始")
+	AudioManager.stop_bgm(0.0)
+
+
 ## 同一首**正在响**时不重头播（换场景同曲续播）；停掉之后再播才重头
 func test_same_stream_does_not_restart():
 	await _reset_bgm()

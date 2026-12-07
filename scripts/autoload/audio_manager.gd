@@ -13,6 +13,8 @@ var _bgm_current: AudioStreamPlayer
 var _bgm_stopping: bool = false
 ## 延迟切曲令牌：新的播放/停止请求会取消尚未落地的 gap 切换。
 var _bgm_gap_token: int = 0
+## gap 切曲等待期间为 true：状态切换不得把被暂停的旧曲恢复。
+var _bgm_gap_pending: bool = false
 ## 每路的淡出 tween —— 复用同一路前先 kill（否则两条 tween 抢同一个 volume_db）
 var _bgm_fades: Dictionary = {}
 var _sfx_players: Array[AudioStreamPlayer] = []
@@ -224,20 +226,25 @@ func play_bgm(stream: AudioStream, gap: float = 0.0) -> void:
 	# 同一首已经在当前路正常播放：不打断、不制造空隙。
 	var existing := _find_bgm_player_with(stream)
 	if existing != null and existing == _bgm_current and not _bgm_stopping:
+		_bgm_gap_token += 1
+		_bgm_gap_pending = false
 		existing.stream_paused = false
 		return
 
 	if gap <= 0.0:
 		_bgm_gap_token += 1
+		_bgm_gap_pending = false
 		_play_bgm_at(stream, 0.0)
 		return
 
 	_bgm_gap_token += 1
+	_bgm_gap_pending = true
 	var token := _bgm_gap_token
 	pause_bgm()
 	await get_tree().create_timer(gap).timeout
 	if token != _bgm_gap_token or not is_inside_tree():
 		return
+	_bgm_gap_pending = false
 	_stop_bgm_hard()
 	_play_bgm_at(stream, 0.0)
 
@@ -278,6 +285,7 @@ func _play_bgm_at(stream: AudioStream, from: float) -> void:
 ## 停 BGM（默认淡出，不是硬切）；[code]fade[/code] = 0 立即停
 func stop_bgm(fade: float = BGM_FADE) -> void:
 	_bgm_gap_token += 1
+	_bgm_gap_pending = false
 	if fade <= 0.0:
 		_stop_bgm_hard()
 		return
@@ -290,6 +298,7 @@ func stop_bgm(fade: float = BGM_FADE) -> void:
 
 ## 硬停两路 BGM，供 gap 切曲落地时清掉旧曲。
 func _stop_bgm_hard() -> void:
+	_bgm_gap_pending = false
 	for player in _bgm_players:
 		_stop_fade(player)
 		player.stop()
@@ -585,5 +594,5 @@ func _require_bus(bus_name: StringName) -> StringName:
 func _on_game_state_changed(_old: int, new: int) -> void:
 	var paused: bool = new == GameManager.AppState.PAUSED or new == GameManager.AppState.TRANSITIONING
 	for player in _bgm_players:
-		player.stream_paused = paused
+		player.stream_paused = paused or _bgm_gap_pending
 	# SFX 在 tree.paused 下自动静音，无需额外处理
