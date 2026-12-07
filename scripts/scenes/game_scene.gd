@@ -452,7 +452,30 @@ func _on_stage_cleared():
 			return
 		_return_to_title_after_practice()
 	elif not PracticeSession.is_practice_mode:
+		# 有关卡可进：自动推进，不弹结算菜单；最终 All Clear 才保留结束页。
+		if _has_next_stage():
+			_auto_advance_stage()
+			return
 		_show_stage_result()
+
+
+## 是否有下一关可自动进入。
+func _has_next_stage() -> bool:
+	var route := SaveData.current_route()
+	return route != null and SaveData.current_route_index + 1 < route.stages.size()
+
+
+## 关卡切换自动化：继承资源 → 推进路线 → 重载当前游戏场景。
+func _auto_advance_stage() -> void:
+	SaveData.capture_run_state(_stage_runtime.entity_registry.get_player_resources())
+	var next_stage := SaveData.advance_route()
+	if next_stage == null:
+		# 路线异常：退回结束页，至少不把玩家卡在黑屏。
+		_show_stage_result()
+		return
+	_continuing_replay = true
+	SaveData.is_route_transition = true
+	GameManager.reload_current_scene()
 
 
 ## 先展示结算，不提前推进路线；Continue 时才 capture + advance。
