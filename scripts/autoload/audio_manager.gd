@@ -241,11 +241,6 @@ func play_bgm(stream: AudioStream, gap: float = 0.0) -> void:
 	_stop_bgm_hard()
 	_play_bgm_at(stream, 0.0)
 
-## 从指定秒数播放 BGM（工作台续跑恢复音乐进度用）
-func play_bgm_from(stream: AudioStream, from: float) -> void:
-	_bgm_gap_token += 1
-	_play_bgm_at(stream, maxf(from, 0.0))
-
 func _play_bgm_at(stream: AudioStream, from: float) -> void:
 	if _bgm_players.is_empty():
 		_init_players()
@@ -284,14 +279,7 @@ func _play_bgm_at(stream: AudioStream, from: float) -> void:
 func stop_bgm(fade: float = BGM_FADE) -> void:
 	_bgm_gap_token += 1
 	if fade <= 0.0:
-		# 重开用的硬复位：不只 stop 正在响的那一路，而是两路全部清空，
-		# 把进行中的淡出 tween 也一起杀掉，避免旧曲残留到新场景。
-		for player in _bgm_players:
-			_stop_fade(player)
-			player.stop()
-			player.stream = null
-		_bgm_current = null
-		_bgm_stopping = true
+		_stop_bgm_hard()
 		return
 	for player in _bgm_players:
 		if player.playing:
@@ -318,18 +306,6 @@ func pause_bgm() -> void:
 			player.stream_paused = true
 
 
-## 恢复 BGM；只清 stream_paused，不重播/不抢别的曲。
-func resume_bgm() -> void:
-	for player in _bgm_players:
-		if player.stream_paused:
-			player.stream_paused = false
-
-
-## 当前 BGM 是否被暂停（测试/宿主查询）
-func bgm_paused() -> bool:
-	return _bgm_current != null and is_instance_valid(_bgm_current) and _bgm_current.stream_paused
-
-
 ## 复用已经在放这一首的那一路（重开 / 快速来回切）：停掉它的淡入淡出、从头播，其余各路淡出。
 ## 保证「同一首永远只有一路在响」。
 func _adopt_bgm(player: AudioStreamPlayer, stream: AudioStream, from: float) -> void:
@@ -352,12 +328,6 @@ func _find_bgm_player_with(stream: AudioStream) -> AudioStreamPlayer:
 		if player.playing and player.stream == stream:
 			return player
 	return null
-
-
-## BGM 变速（工作台快进时音乐跟随游戏时间；1.0 = 正常）
-func set_bgm_pitch(pitch: float) -> void:
-	for player in _bgm_players:
-		player.pitch_scale = maxf(pitch, 0.01)
 
 
 # ═══ BGM 让位（duck）═══
@@ -541,10 +511,9 @@ func _eviction_rank(stream: AudioStream) -> int:
 
 
 ## 音效总电平（dB）。相对关系由 [code]AssetRegistry.SFX_DB[/code] 决定，这里只管整体大小。
-## 曾因 [code]lc.sfx()[/code] 的 db 默认 0.0（满音量）误压到 -15.0；真凶修好后已回到原值 -12.0。
-## 觉得所有音效整体偏大/偏小 → 动这一个数（3 dB ≈ 明显一档）；只嫌某一个吵 → 改 [code]SFX_DB[/code] 里那一行。
+## 2026-12-07 在 -12.0 基础上再降一档到 -15.0；只嫌某一个吵就改 [code]SFX_DB[/code] 那一行。
 ## 调用点不用再写它 —— 不传就是它。
-const SFX_LEVEL_DB := -12.0
+const SFX_LEVEL_DB := -15.0
 ## 弹幕音效的最小间隔（秒）。弹幕是"每颗子弹一次"的高频源，只靠同帧去重仍可到 ~60 次/秒 ——
 ## 同一个音连打就是机关枪，听感上"格外大"。节流后最多 ~12 次/秒。
 ## 还嫌吵就继续调大（0.15 ≈ 6.7 次/秒），或直接压 [code]SFX_DB[/code] 里那个音。
