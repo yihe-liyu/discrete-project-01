@@ -11,6 +11,8 @@ var _bgm_players: Array[AudioStreamPlayer] = []
 var _bgm_current: AudioStreamPlayer
 ## 刚被 [code]stop_bgm()[/code] 停过（淡出中）—— 用来区分「同曲续播」与「同曲重开」
 var _bgm_stopping: bool = false
+## 延迟切曲令牌：新的播放/停止请求会取消尚未落地的 gap 切换。
+var _bgm_gap_token: int = 0
 ## 每路的淡出 tween —— 复用同一路前先 kill（否则两条 tween 抢同一个 volume_db）
 var _bgm_fades: Dictionary = {}
 var _sfx_players: Array[AudioStreamPlayer] = []
@@ -211,11 +213,37 @@ func _init_players() -> void:
 signal bgm_started(stream: AudioStream)
 
 ## 播 BGM（换曲：新的满音量直入、旧的淡出；同一首正在播则不动）。
-func play_bgm(stream: AudioStream, _gap_unused: float = 0.0) -> void:
+## gap > 0 时：先暂停当前 BGM，静音等待 gap 秒，再停旧曲并播目标曲。
+func play_bgm(stream: AudioStream, gap: float = 0.0) -> void:
+	if stream == null:
+		push_warning("AudioManager.play_bgm: stream 为 null —— 不切曲（BGM key 可能没解析到）")
+		return
+	if _bgm_players.is_empty():
+		_init_players()
+
+	# 同一首已经在当前路正常播放：不打断、不制造空隙。
+	var existing := _find_bgm_player_with(stream)
+	if existing != null and existing == _bgm_current and not _bgm_stopping:
+		existing.stream_paused = false
+		return
+
+	if gap <= 0.0:
+		_bgm_gap_token += 1
+		_play_bgm_at(stream, 0.0)
+		return
+
+	_bgm_gap_token += 1
+	var token := _bgm_gap_token
+	pause_bgm()
+	await get_tree().create_timer(gap).timeout
+	if token != _bgm_gap_token or not is_inside_tree():
+		return
+	_stop_bgm_hard()
 	_play_bgm_at(stream, 0.0)
 
 ## 从指定秒数播放 BGM（工作台续跑恢复音乐进度用）
 func play_bgm_from(stream: AudioStream, from: float) -> void:
+	_bgm_gap_token += 1
 	_play_bgm_at(stream, maxf(from, 0.0))
 
 func _play_bgm_at(stream: AudioStream, from: float) -> void:
@@ -254,6 +282,7 @@ func _play_bgm_at(stream: AudioStream, from: float) -> void:
 
 ## 停 BGM（默认淡出，不是硬切）；[code]fade[/code] = 0 立即停
 func stop_bgm(fade: float = BGM_FADE) -> void:
+	_bgm_gap_token += 1
 	if fade <= 0.0:
 		# 重开用的硬复位：不只 stop 正在响的那一路，而是两路全部清空，
 		# 把进行中的淡出 tween 也一起杀掉，避免旧曲残留到新场景。
@@ -269,6 +298,17 @@ func stop_bgm(fade: float = BGM_FADE) -> void:
 			_fade_bgm(player, SILENT_DB, maxf(fade, 0.0), true)
 	_bgm_current = null
 	_bgm_stopping = true   # 之后的 play_bgm(同一首) 走「复用那一路重头播」，不另起一路同曲
+
+
+## 硬停两路 BGM，供 gap 切曲落地时清掉旧曲。
+func _stop_bgm_hard() -> void:
+	for player in _bgm_players:
+		_stop_fade(player)
+		player.stop()
+		player.stream = null
+		player.volume_db = SILENT_DB
+	_bgm_current = null
+	_bgm_stopping = true
 
 
 ## 暂停当前 BGM（创作台整关预览切走时用；位置冻结，恢复后原处继续）。

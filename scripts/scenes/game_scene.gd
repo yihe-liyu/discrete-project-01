@@ -4,6 +4,8 @@ extends Node
 
 const GAME_OVER_MENU = preload("res://scenes/ui/game_over_menu.tscn")
 const STAGE_RESULT_MENU = preload("res://scenes/ui/stage_result_menu.tscn")
+## 正常切关时 BGM 渐小 / 等待时长（秒）。
+const AUTO_ADVANCE_BGM_FADE := 1.0
 const SPELL_RESULT_MENU = preload("res://scenes/ui/spell_practice_result_menu.tscn")
 const REPLAY_SAVE_MENU = preload("res://scenes/ui/pause_replay_save.tscn")
 const REPLAY_END_MENU = preload("res://scenes/ui/replay_end_menu.tscn")
@@ -472,6 +474,10 @@ func _auto_advance_stage() -> void:
 	if next_stage == null:
 		# 路线异常：退回结束页，至少不把玩家卡在黑屏。
 		_show_stage_result()
+		return
+	AudioManager.stop_bgm(AUTO_ADVANCE_BGM_FADE)
+	await get_tree().create_timer(AUTO_ADVANCE_BGM_FADE).timeout
+	if not is_inside_tree():
 		return
 	_continuing_replay = true
 	SaveData.is_route_transition = true

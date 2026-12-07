@@ -7,6 +7,9 @@
 class_name StageDirector
 extends RefCounted
 
+## 游戏流程内换 BGM 的静默间隔（秒）：先暂停旧曲，隔这么久再切新曲。
+const BGM_SWITCH_GAP := 0.35
+
 ## 本导演绑定的关卡上下文（构造时注入，所有场景动词经它访问 stage / objects / 服务）。
 var ctx: StageContext
 
@@ -20,7 +23,7 @@ func _init(p_ctx: StageContext) -> void:
 func bgm(key: String) -> StageDirector:
 	var stream: AudioStream = AssetRegistry.get_bgm(key)
 	if stream:
-		ctx.audio.play_bgm(stream)
+		ctx.audio.play_bgm(stream, BGM_SWITCH_GAP)
 	else:
 		push_warning("StageDirector.bgm: 未找到 BGM '%s'" % key)
 	return self

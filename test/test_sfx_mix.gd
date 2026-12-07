@@ -283,6 +283,27 @@ func test_bgm_change_crossfades():
 	AudioManager.stop_bgm(0.0)
 
 
+## gap 切曲：先暂停旧曲，隔一小会再硬切到新曲（游戏流程内切 BGM 的“停顿感”）
+func test_bgm_gap_pauses_then_switches():
+	await _reset_bgm()
+	var a := _silent_stream(20.0)
+	var b := _silent_stream(20.0)
+	AudioManager.play_bgm(a)
+	await get_tree().process_frame
+	var old_player := _active_bgm()
+	assert_not_null(old_player, "前提：第一首应在播")
+
+	AudioManager.play_bgm(b, 0.25)
+	await get_tree().process_frame
+	assert_true(old_player.stream_paused, "gap 期间旧曲应被暂停")
+	assert_false(_stream_is_playing(b), "gap 期间目标曲不应提前响")
+
+	await wait_seconds(0.35)
+	assert_false(_stream_is_playing(a), "gap 结束后旧曲应停止")
+	assert_true(_stream_is_playing(b), "gap 结束后目标曲应开始播放")
+	AudioManager.stop_bgm(0.0)
+
+
 ## 同一首**正在响**时不重头播（换场景同曲续播）；停掉之后再播才重头
 func test_same_stream_does_not_restart():
 	await _reset_bgm()
